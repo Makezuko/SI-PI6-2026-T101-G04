@@ -43,7 +43,7 @@ O processamento de currículos pode se tornar o principal limite de capacidade: 
 
 ## Consequências negativas
 
-- Os módulos web, NER e embeddings compartilham o processo da aplicação; com o backend `llama_cpp`, o avaliador contextual usa um subprocesso local acessado por HTTP em loopback.
+- Os módulos continuam compartilhando o mesmo processo de aplicação.
 - O isolamento de falhas é menor do que em serviços independentes.
 - A equipe precisará monitorar o acoplamento entre componentes.
 

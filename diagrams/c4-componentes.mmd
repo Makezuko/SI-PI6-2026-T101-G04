@@ -33,10 +33,10 @@ flowchart TB
     fachada -->|"chamada de procedimento"| nlp_priv
     contextual -->|"chamada de procedimento"| aderencia
 
-    repos -->|"acesso a dado compartilhado"| supabase
-    contextual -->|"HTTP loopback"| runtime
-    runtime -->|"lê pesos Qwen"| modelos
-    nlp_priv -->|"acesso a dado compartilhado"| modelos
+    repos -->|"chamada remota HTTPS"| supabase
+    contextual -->|"chamada HTTP loopback"| runtime
+    runtime -->|"arquivo: lê pesos Qwen"| modelos
+    nlp_priv -->|"arquivo"| modelos
     fachada -->|"chamada de procedimento remota"| gemini
 
     aderencia ~~~ modelos

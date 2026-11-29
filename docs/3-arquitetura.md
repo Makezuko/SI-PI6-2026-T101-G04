@@ -1,6 +1,6 @@
 # 3. Arquitetura do Sistema — TalentMatch AI
 
-Este documento descreve a arquitetura real do **TalentMatch AI** com base no vocabulário de componentes, conectores e configurações, no modelo C4 e nos critérios de estilo arquitetural de Abreu (2026).
+Este documento descreve a arquitetura real do **TalentMatch AI** com base no vocabulário de componentes, conectores e configurações, e no modelo C4. A referência citada anteriormente como “Abreu (2026)” não possui título, edição ou dados bibliográficos verificáveis nos arquivos disponíveis; a equipe precisa identificar a fonte antes de atribuir conteúdo ou capítulos a ela.
 
 ---
 
@@ -8,11 +8,11 @@ Este documento descreve a arquitetura real do **TalentMatch AI** com base no voc
 
 O **TalentMatch AI** é uma aplicação web Python/Flask mantida como uma unidade principal de implantação (conforme [ADR-0001](../adrs/0001-estrutura-geral.md)). Com o backend `llama_cpp`, a unidade também inicia um subprocesso auxiliar local; isso não constitui uma arquitetura de microsserviços.
 
-No plano macro, a estrutura segue um **monólito em transição para monólito modular** (Capítulos 5 e 6 de Abreu, 2026): os módulos web, NER e embeddings executam no processo Python da aplicação, com persistência externa no Supabase. Quando selecionado, o runtime llama.cpp é iniciado como subprocesso local e acessado por HTTP em `127.0.0.1`; seus recursos e memória são separados dos do processo Python. O código está organizado por responsabilidades, ainda com acoplamentos a reduzir ([ADR-0003](../adrs/0003-organizacao-interna.md)).
+No plano macro, a estrutura segue um **monólito em transição para monólito modular**: os módulos web, NER e embeddings executam no processo Python da aplicação, com persistência externa no Supabase. Quando selecionado, o runtime llama.cpp é iniciado como subprocesso local e acessado por HTTP em `127.0.0.1`; seus recursos e memória são separados dos do processo Python. O código está organizado por responsabilidades, ainda com acoplamentos a reduzir ([ADR-0003](../adrs/0003-organizacao-interna.md)).
 
-### Justificativa pelo livro (Capítulo 6 — Monolito modular)
+### Justificativa arquitetural
 
-- **Quando adotar:** o sistema é mantido por uma equipe pequena (5 integrantes) no mesmo repositório, com ciclo de entrega único e domínio de triagem documental ainda em consolidação. Conforme o Capítulo 6, manter uma única unidade de implantação evita migrações de dados entre serviços, contratos de rede e infraestrutura distribuída enquanto as fronteiras internas amadurecem.
+- **Quando adotar:** o sistema é mantido por uma equipe pequena (5 integrantes) no mesmo repositório, com ciclo de entrega único e domínio de triagem documental ainda em consolidação. Manter uma única unidade de implantação evita migrações de dados entre serviços, contratos de rede e infraestrutura distribuída enquanto as fronteiras internas amadurecem.
 - **Quando evitar (por que não distribuir agora):** não há múltiplos times independentes disputando janelas de entrega nem plataforma operacional de contêineres/mensageria em produção. Embora o processamento de IA (NER, embeddings e Qwen local) seja mais pesado que o cadastro de vagas, o volume atual ainda não justifica o custo de separar serviços em rede — caso a latência de upload se torne gargalo sob carga, a extração desse fluxo em tarefa assíncrona ou serviço dedicado já está prevista como evolução possível.
 - **Custo real assumido:**
   - *Operação:* um processo Flask e, quando configurado, um subprocesso llama.cpp local, além das integrações externas. A execução local documentada usa HTTP em loopback; uma implantação pode configurar HTTPS externamente.
@@ -23,7 +23,16 @@ No plano macro, a estrutura segue um **monólito em transição para monólito m
 
 A aplicação sobe em um único servidor Flask com sessão local em arquivo ([app/__init__.py (L13-L31)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/__init__.py#L13-L31)), registra todas as rotas HTTP no mesmo processo ([app/__init__.py (L73-L76)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/__init__.py#L73-L76)) e compartilha em memória o lock reentrante ([app/analysis.py (L17-L18)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/analysis.py#L17-L18)) e o cache dos modelos NER e de embeddings ([app/analysis.py (L64-L77)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/analysis.py#L64-L77)):
 
-O subprocesso e o acesso HTTP local estão implementados em [src/matching/local_runtime.py](../src/matching/local_runtime.py); a escolha do backend ocorre em [src/matching/factory.py](../src/matching/factory.py).
+A criação do subprocesso e sua comunicação em loopback são explícitas:
+
+```python
+        self.url = f'http://127.0.0.1:{port}'
+        self.http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self.process = subprocess.Popen([str(executable), '-m', str(model_path),
+            '--host', '127.0.0.1', '--port', str(port), '-c', '4096', '-t', '4',
+```
+
+[Criação (L22-L25)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/local_runtime.py#L22-L25); a [chamada HTTP (L65-L68)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/local_runtime.py#L65-L68) envia a requisição e lê a resposta. A escolha do backend ocorre em [factory.py](../src/matching/factory.py).
 
 ```python
 app = Flask(__name__)
@@ -96,12 +105,12 @@ flowchart TB
     orq -->|"chamada de procedimento"| matching
     matching -->|"chamada de procedimento"| dados
     matching -->|"chamada de procedimento"| nlp
-    nlp -->|"acesso a dado compartilhado"| pesos
-    matching -->|"acesso a dado compartilhado"| pesos
-    matching -->|"HTTP loopback"| runtime
-    runtime -->|"lê pesos Qwen"| pesos
+    nlp -->|"arquivo"| pesos
+    matching -->|"arquivo"| pesos
+    matching -->|"chamada HTTP loopback"| runtime
+    runtime -->|"arquivo: lê pesos Qwen"| pesos
     matching -->|"chamada de procedimento remota"| api
-    repo -->|"acesso a dado compartilhado"| db
+    repo -->|"chamada remota HTTPS"| db
 
     style unidade fill:#ffffff,stroke:#444444,stroke-dasharray: 6 4
     style borda fill:#f8f9ff,stroke:#8899bb
@@ -237,19 +246,19 @@ def event(name, **fields):
 
 ## 3.3 Estilos considerados e descartados
 
-### 1. Microsserviços (Capítulo 9)
+### 1. Microsserviços
 
-A divisão em serviços independentes (por exemplo: serviço web, serviço de NLP/embeddings e serviço de avaliação contextual) permitiria escalar a inferência separadamente do servidor web. Entretanto, conforme os sinais de **"Quando evitar"** e **"Custo real"** do Capítulo 9, o estilo exige banco privado por serviço, automação de implantação contínua, rastreamento distribuído, tratamento de falhas parciais em rede e consistência eventual (sagas). Para uma equipe pequena sem plataforma dedicada e com domínio em consolidação, o custo operacional superaria o benefício.
+A divisão em serviços independentes (por exemplo: serviço web, serviço de NLP/embeddings e serviço de avaliação contextual) permitiria escalar a inferência separadamente do servidor web. Entretanto, o estilo pode exigir banco privado por serviço, automação de implantação contínua, rastreamento distribuído, tratamento de falhas parciais em rede e consistência eventual (sagas). Para uma equipe pequena sem plataforma dedicada e com domínio em consolidação, o custo operacional superaria o benefício.
 
-### 2. Arquitetura orientada a eventos (Capítulo 11)
+### 2. Arquitetura orientada a eventos
 
-Adotar um corretor de mensagens (*message broker*) com publicação/consumo assíncrono desacoplaria o envio do currículo do processamento pesado. Porém, segundo o Capítulo 11 ("Quando evitar" e "Custo real"), o estilo introduz consistência eventual na interface, exige tratamento de duplicatas (idempotência), fila de mensagens mortas (*dead letter queue*) e operação contínua de um corretor externo, além de aumentar o esforço de depuração e testes ponta a ponta sem demanda atual de volume que o justifique.
+Adotar um corretor de mensagens (*message broker*) com publicação/consumo assíncrono desacoplaria o envio do currículo do processamento pesado. Porém, o estilo introduz consistência eventual na interface, exige tratamento de duplicatas (idempotência), fila de mensagens mortas (*dead letter queue*) e operação contínua de um corretor externo, além de aumentar o esforço de depuração e testes ponta a ponta sem demanda atual de volume que o justifique.
 
 ---
 
 ## 3.4 Diagramas C4
 
-Seguindo o Capítulo 3 e o Apêndice B.4 de Abreu (2026), os níveis 1 e 2 utilizam a notação C4 em Mermaid e o nível 3 utiliza diagrama de fluxo com conectores rotulados conforme a Tabela 3.1 do livro, mantendo o limite máximo de 12 elementos por figura.
+Os níveis 1 e 2 utilizam a notação C4 em Mermaid e o nível 3 utiliza diagrama de fluxo com conectores rotulados por tipo de interação, mantendo o limite máximo de 12 elementos por figura.
 
 ### Nível 1 — Contexto
 
@@ -344,10 +353,10 @@ flowchart TB
     fachada -->|"chamada de procedimento"| nlp_priv
     contextual -->|"chamada de procedimento"| aderencia
 
-    repos -->|"acesso a dado compartilhado"| supabase
-    contextual -->|"HTTP loopback"| runtime
-    runtime -->|"lê pesos Qwen"| modelos
-    nlp_priv -->|"acesso a dado compartilhado"| modelos
+    repos -->|"chamada remota HTTPS"| supabase
+    contextual -->|"chamada HTTP loopback"| runtime
+    runtime -->|"arquivo: lê pesos Qwen"| modelos
+    nlp_priv -->|"arquivo"| modelos
     fachada -->|"chamada de procedimento remota"| gemini
 
     aderencia ~~~ modelos

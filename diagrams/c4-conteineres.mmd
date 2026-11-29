@@ -11,12 +11,12 @@ C4Container
         Container(runtime, "Runtime contextual local", "llama.cpp (subprocesso)", "Inferência Qwen quando o backend llama_cpp é selecionado")
     }
 
-    Rel(recrutador, flask_app, "Usa pelo navegador", "HTTP local / HTTPS em implantação configurada")
-    Rel(flask_app, runtime, "Avalia evidências", "HTTP loopback")
-    Rel(runtime, armazenamento_local, "Lê pesos Qwen", "Arquivo")
-    Rel(flask_app, armazenamento_local, "Lê e grava", "Arquivo")
-    Rel(flask_app, supabase, "Autentica e persiste", "HTTPS/REST")
-    Rel(flask_app, gemini, "Gera parecer", "HTTPS/JSON")
+    Rel(recrutador, flask_app, "Chamada: usa pelo navegador", "HTTP local / HTTPS em implantação configurada")
+    Rel(flask_app, runtime, "Chamada: avalia evidências", "HTTP loopback")
+    Rel(runtime, armazenamento_local, "Arquivo: lê pesos Qwen", "Arquivo")
+    Rel(flask_app, armazenamento_local, "Arquivo: lê e grava", "Arquivo")
+    Rel(flask_app, supabase, "Chamada: autentica e persiste", "HTTPS/REST")
+    Rel(flask_app, gemini, "Chamada: gera parecer", "HTTPS/JSON")
 
     UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
     UpdateRelStyle(recrutador, flask_app, $offsetX="-95", $offsetY="-28")

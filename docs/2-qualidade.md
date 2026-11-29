@@ -1,6 +1,8 @@
 # 2. Atributos de qualidade
 
-Priorizam-se segurança, manutenibilidade e eficiência de desempenho, respectivamente, pelo tratamento de dados pessoais, pela evolução do projeto e pelo custo do processamento de currículos. A denominação “eficiência de desempenho” segue o enunciado; a referência bibliográfica do livro ainda precisa ser identificada pela equipe.
+Priorizam-se segurança, manutenibilidade e eficiência de desempenho, respectivamente, pelo tratamento de dados pessoais, pela evolução do projeto e pelo custo do processamento de currículos. Abreu (2026, seções 2.3 e 2.4, p. 13–14) trata atributos como propriedades mensuráveis, recomenda cenários verificáveis e relaciona escolhas arquiteturais a trade-offs. Aqui distinguimos expectativa de resultado medido.
+
+**Referência:** ABREU, Douglas Henrique Siqueira. *Estilos Arquiteturais de Software: guia de consulta*. 2026. Material da disciplina, fornecido pelo professor; não foi identificada URL institucional acessível.
 
 ## Segurança
 
@@ -12,7 +14,7 @@ Currículos e perfis contêm dados pessoais. A configuração de sessão inclui:
     SESSION_COOKIE_SECURE=os.getenv('SESSION_COOKIE_SECURE', 'false').lower() == 'true',
 ```
 
-[Configuração de sessão (L26-L28)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/__init__.py#L26-L28) mostra os atributos do cookie; `Secure` depende de configuração. **Cenário:** em implantação HTTPS configurada, inspecionar o cookie de sessão e verificar os três atributos. O código os configura; implantação, acesso de outros usuários e políticas RLS reais ainda exigem validação integrada. Testes com Supabase simulado não comprovam RLS real. O [ADR-0002](../adrs/0002-persistencia.md) registra a separação da atualização de perfil, não uma decisão sobre segurança de sessão ou RLS; falta ADR específico para esses mecanismos.
+[Configuração de sessão (L26-L28)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/__init__.py#L26-L28) mostra os atributos do cookie; `Secure` depende de configuração. **Decisão:** [ADR-0006 proposto](../adrs/0006-protecao-sessao.md), que registra a configuração já implementada. **Cenário:** após login em implantação HTTPS configurada, a equipe inspeciona `Set-Cookie`. **Medida e expectativa:** contar os três atributos `HttpOnly`, `SameSite=Lax` e `Secure`; espera-se encontrar 3 de 3. **Resultado medido:** não medido nesta tarefa. Implantação, acesso de outros usuários e RLS reais exigem validação integrada; testes com Supabase simulado não comprovam RLS real.
 
 ## Manutenibilidade
 
@@ -24,7 +26,7 @@ def update_profile_account(
     profile_store: ProfilePersistence,
 ```
 
-[Fluxo de perfil (L421-L423)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/490ce9c17953e2bee409024fc2ea23fc049c9fa2/app/routes.py#L421-L423) demonstra essa dependência. **Cenário:** substituir o adaptador por um duplo em teste e atualizar um perfil; verificar as chamadas e os dados resultantes nos casos de [teste de perfil](../tests/test_web_filters.py). Os contratos estão implementados; facilidade de mudanças futuras e integração real não são medidas por esse teste.
+[Fluxo de perfil (L421-L423)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/490ce9c17953e2bee409024fc2ea23fc049c9fa2/app/routes.py#L421-L423) demonstra essa dependência. **Cenário:** em teste sem infraestrutura externa, substituir os dois colaboradores por duplos e atualizar o perfil. **Medida e expectativa:** verificar as duas chamadas e o perfil resultante no [teste de contratos (L307-L362)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/490ce9c17953e2bee409024fc2ea23fc049c9fa2/tests/test_web_filters.py#L307-L362); espera-se que as asserções passem. **Resultado medido:** teste não executado nesta tarefa. Facilidade de mudanças futuras e integração real não são medidas por esse teste.
 
 ## Eficiência de desempenho
 
@@ -35,4 +37,4 @@ Análises de linguagem podem consumir recursos e tempo. O [ADR-0001](../adrs/000
             with stage("input_extraction"):
 ```
 
-[Fachada (L62-L63)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/facade.py#L62-L63) demonstra a região coordenada; [configuração do lock](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/analysis.py#L79-L87) o injeta. **Cenário:** enviar análises simultâneas em ambiente de teste controlado, registrar tempos e verificar a espera pela região protegida. O processamento síncrono simplifica a operação, mas pode limitar concorrência e aumentar o tempo de resposta; o lock não isola falhas. Não há meta ou medição de carga comprovada aqui. Fila e processamento assíncrono são propostas, não implementação atual.
+[Fachada (L62-L63)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/facade.py#L62-L63) demonstra a região coordenada; [configuração do lock](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/analysis.py#L79-L87) o injeta. **Cenário:** executar análises simultâneas em ambiente controlado e registrar a entrada e saída da região protegida. **Medida e expectativa:** contar entradas simultâneas na região: espera-se no máximo uma por lock compartilhado. **Resultado medido:** não medido nesta tarefa; latência e capacidade sob carga também permanecem sem medição. O processamento síncrono simplifica a operação, mas pode limitar concorrência e aumentar o tempo de resposta; o lock não isola falhas. Fila e processamento assíncrono são propostas, não implementação atual.

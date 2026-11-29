@@ -1,6 +1,8 @@
 # 3. Arquitetura do Sistema — TalentMatch AI
 
-Este documento descreve a arquitetura real do **TalentMatch AI** com base no vocabulário de componentes, conectores e configurações, e no modelo C4. A referência citada anteriormente como “Abreu (2026)” não possui título, edição ou dados bibliográficos verificáveis nos arquivos disponíveis; a equipe precisa identificar a fonte antes de atribuir conteúdo ou capítulos a ela.
+Este documento descreve a arquitetura real do **TalentMatch AI** usando componentes, conectores e configurações e o modelo C4 (ABREU, 2026, cap. 3 e apêndice B.4).
+
+**Referência:** ABREU, Douglas Henrique Siqueira. *Estilos Arquiteturais de Software: guia de consulta*. 2026. Material da disciplina, fornecido pelo professor; não foi identificada URL institucional acessível.
 
 ---
 
@@ -8,15 +10,15 @@ Este documento descreve a arquitetura real do **TalentMatch AI** com base no voc
 
 O **TalentMatch AI** é uma aplicação web Python/Flask mantida como uma unidade principal de implantação (conforme [ADR-0001](../adrs/0001-estrutura-geral.md)). Com o backend `llama_cpp`, a unidade também inicia um subprocesso auxiliar local; isso não constitui uma arquitetura de microsserviços.
 
-No plano macro, a estrutura segue um **monólito em transição para monólito modular**: os módulos web, NER e embeddings executam no processo Python da aplicação, com persistência externa no Supabase. Quando selecionado, o runtime llama.cpp é iniciado como subprocesso local e acessado por HTTP em `127.0.0.1`; seus recursos e memória são separados dos do processo Python. O código está organizado por responsabilidades, ainda com acoplamentos a reduzir ([ADR-0003](../adrs/0003-organizacao-interna.md)).
+No plano macro, a estrutura segue um **monólito em transição para monólito modular**: os módulos web, NER e embeddings executam no processo Python da aplicação, com persistência externa no Supabase. Quando selecionado, o runtime llama.cpp é iniciado como subprocesso local e acessado por HTTP em `127.0.0.1`; seus recursos e memória são separados dos do processo Python. O código está organizado por responsabilidades, ainda com acoplamentos a reduzir ([ADR-0003](../adrs/0003-organizacao-interna.md)). Conforme Abreu (2026, seção 6.6, p. 50), pastas separadas sem verificação de fronteiras não comprovam modularidade consolidada; não há evidência dessa garantia aqui.
 
 ### Justificativa arquitetural
 
-- **Quando adotar:** o sistema é mantido por uma equipe pequena (5 integrantes) no mesmo repositório, com ciclo de entrega único e domínio de triagem documental ainda em consolidação. Manter uma única unidade de implantação evita migrações de dados entre serviços, contratos de rede e infraestrutura distribuída enquanto as fronteiras internas amadurecem.
-- **Quando evitar (por que não distribuir agora):** não há múltiplos times independentes disputando janelas de entrega nem plataforma operacional de contêineres/mensageria em produção. Embora o processamento de IA (NER, embeddings e Qwen local) seja mais pesado que o cadastro de vagas, o volume atual ainda não justifica o custo de separar serviços em rede — caso a latência de upload se torne gargalo sob carga, a extração desse fluxo em tarefa assíncrona ou serviço dedicado já está prevista como evolução possível.
+- **Quando adotar:** Abreu (2026, seção 6.5, p. 50) relaciona o estilo a domínios ainda em descoberta, equipes pequenas e ausência de plataforma distribuída madura. No TalentMatch, a unidade principal e as fronteiras em evolução permitem reorganizar o código sem criar imediatamente contratos de rede entre serviços.
+- **Quando evitar:** segundo a seção 6.6 (p. 50), necessidades de implantação independente, escala heterogênea ou disponibilidade muito diferente entre partes favorecem reavaliar a unidade única. No TalentMatch, processamento de IA e interface podem ter demandas distintas; não há medição suficiente para concluir que a separação já seja necessária. A falha ou demora do subprocesso também afeta a análise que o aguarda. Filas ou serviço dedicado são alternativas futuras, não decisões implementadas.
 - **Custo real assumido:**
   - *Operação:* um processo Flask e, quando configurado, um subprocesso llama.cpp local, além das integrações externas. A execução local documentada usa HTTP em loopback; uma implantação pode configurar HTTPS externamente.
-  - *Time e Governança:* exige revisão contínua nos Pull Requests para impedir acoplamento indevido entre rotas, persistência e núcleo de análise, pois o repositório ainda não utiliza uma ferramenta automatizada de fronteira (como `import-linter`) no pipeline.
+  - *Time e Governança:* conforme a seção 6.7 (p. 51), contratos e fronteiras exigem negociação e verificação contínua. No projeto, a revisão dos Pull Requests não comprova a existência de verificação automatizada das fronteiras nem impede por si só o acoplamento.
   - *Desempenho e Isolamento:* web, NER e embeddings compartilham o processo Python; o subprocesso llama.cpp possui espaço de memória próprio, mas sua falha ou demora pode afetar a análise que aguarda sua resposta. O cache evita recarregar modelos; `MODEL_LOCK` controla concorrência no processo Python, podendo serializar análises, e não isola falhas.
 
 ### Evidências no código (plano macro)
@@ -258,7 +260,7 @@ Adotar um corretor de mensagens (*message broker*) com publicação/consumo ass�
 
 ## 3.4 Diagramas C4
 
-Os níveis 1 e 2 utilizam a notação C4 em Mermaid e o nível 3 utiliza diagrama de fluxo com conectores rotulados por tipo de interação, mantendo o limite máximo de 12 elementos por figura.
+Conforme Abreu (2026, cap. 3 e apêndice B.4, p. 18–24 e 190–192), os níveis 1 e 2 usam C4 em Mermaid e o nível 3 usa diagrama de fluxo com tipos de conectores. Nos níveis C4 acrescentamos também o tipo à ação e à tecnologia, conforme solicitado; a fronteira C4 representa o sistema, não uma implantação independente de cada elemento. Mantém-se o limite de 12 elementos por figura.
 
 ### Nível 1 — Contexto
 
@@ -273,9 +275,9 @@ C4Context
     System_Ext(supabase, "Supabase", "Auth e PostgreSQL de vagas, currículos e análises")
     System_Ext(gemini, "Google Gemini API", "Geração opcional de parecer textual")
 
-    Rel(recrutador, talentmatch, "Usa", "HTTP local / HTTPS em implantação configurada")
-    Rel(talentmatch, supabase, "Autentica e persiste", "HTTPS/REST")
-    Rel(talentmatch, gemini, "Gera parecer", "HTTPS/JSON")
+    Rel(recrutador, talentmatch, "Chamada: usa", "HTTP local / HTTPS em implantação configurada")
+    Rel(talentmatch, supabase, "Chamada: autentica e persiste", "HTTPS/REST")
+    Rel(talentmatch, gemini, "Chamada: gera parecer", "HTTPS/JSON")
 
     UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
     UpdateRelStyle(recrutador, talentmatch, $offsetY="-16")
@@ -299,12 +301,12 @@ C4Container
         Container(runtime, "Runtime contextual local", "llama.cpp (subprocesso)", "Inferência Qwen quando o backend llama_cpp é selecionado")
     }
 
-    Rel(recrutador, flask_app, "Usa pelo navegador", "HTTP local / HTTPS em implantação configurada")
-    Rel(flask_app, runtime, "Avalia evidências", "HTTP loopback")
-    Rel(runtime, armazenamento_local, "Lê pesos Qwen", "Arquivo")
-    Rel(flask_app, armazenamento_local, "Lê e grava", "Arquivo")
-    Rel(flask_app, supabase, "Autentica e persiste", "HTTPS/REST")
-    Rel(flask_app, gemini, "Gera parecer", "HTTPS/JSON")
+    Rel(recrutador, flask_app, "Chamada: usa pelo navegador", "HTTP local / HTTPS em implantação configurada")
+    Rel(flask_app, runtime, "Chamada: avalia evidências", "HTTP loopback")
+    Rel(runtime, armazenamento_local, "Arquivo: lê pesos Qwen", "Arquivo")
+    Rel(flask_app, armazenamento_local, "Arquivo: lê e grava", "Arquivo")
+    Rel(flask_app, supabase, "Chamada: autentica e persiste", "HTTPS/REST")
+    Rel(flask_app, gemini, "Chamada: gera parecer", "HTTPS/JSON")
 
     UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
     UpdateRelStyle(recrutador, flask_app, $offsetX="-95", $offsetY="-28")

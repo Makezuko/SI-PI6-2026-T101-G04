@@ -29,14 +29,17 @@ O cálculo antes fixava uma única política. Agora recebe uma estratégia, mant
 
 ## LSP
 
-A introdução de políticas alternativas exigiu um contrato comum verificável. O contrato declara limites e formato:
+A introdução de políticas alternativas exigiu um contrato comum verificável. Para cada estratégia e cenário, o teste chama o mesmo cálculo e verifica invariantes:
 
 ```python
-    - Retorna ``(score, maximum_score, contributions)``.
-    - ``0.0 <= score <= maximum_score <= 100.0 + 1e-9``.
+                output = calculate_adherence(req_copy, dec_copy, strategy=strategy)
+                self.assertEqual(output["status"], "calculado")
+                self.assertGreaterEqual(output["score"], 0.0)
+                self.assertLessEqual(output["score"], output["maximum_score"] + 1e-9)
+                self.assertLessEqual(output["maximum_score"], 100.0 + 1e-9)
 ```
 
-[Contrato](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/aggregators.py#L17-L20); [testes das estratégias](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/tests/test_solid_matching.py#L108-L142). Os testes verificam formato e invariantes numéricos nos casos exercitados; não provam equivalência semântica entre políticas nem preservação da mesma ordenação. PR #33, Kauê.
+[Trecho do teste (L132-L136)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/tests/test_solid_matching.py#L132-L136); [estratégias, cenários e demais invariantes (L108-L142)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/tests/test_solid_matching.py#L108-L142). Os testes verificam formato e invariantes numéricos nos casos exercitados; não provam equivalência semântica entre políticas nem preservação da mesma ordenação. PR #33, Kauê.
 
 ## ISP
 

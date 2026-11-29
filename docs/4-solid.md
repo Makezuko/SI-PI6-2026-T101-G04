@@ -142,5 +142,6 @@ python -m unittest discover -s tests -p "test_contextual.py"
 - **[PR #22 — Documentação arquitetural e ADR-0001](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/22)** e **[PR #21 — Contexto do sistema e atributos de qualidade](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/21)**.
 - **[PR #33 — Refatoração OCP e LSP na aderência documental (Kauê Farias Lourenço)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/33):** implementação de `AdherenceScoreStrategy` em `src/matching/aggregators.py`, extensão em `src/matching/adherence.py`, suíte `tests/test_solid_matching.py` e atualização de `docs/4-solid.md`.
 
+- **PR de ISP e DIP (Julia Kimura):** *[inserir link após a entrega da contribuição correspondente]*.
 - **[PR #38 — Refatoração ISP e DIP na atualização de perfil (Julia Kimura)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/38):** implementação em `app/routes.py`, `app/repositories.py` e `tests/test_web_filters.py`.
 

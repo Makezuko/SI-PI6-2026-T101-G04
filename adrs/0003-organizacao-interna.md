@@ -2,6 +2,10 @@
 
 **Status:** aceito
 
+**Autor:** Matias Amma
+
+**Data:** 29/11/2026
+
 **Contexto:** O TalentMatch AI opera como uma única aplicação Python/Flask, definida no ADR 0001, mas cresceu com estágios acoplados entre `app/analysis.py`, `src/data/`, `src/nlp/` e `src/matching/`. Cada requisição de análise precisava coordenar diretamente NER, anonimização, embeddings, escolha de runtime local do avaliador contextual, cálculo ponderado de aderência e justificativa via Gemini. A equipe de cinco integrantes precisava reduzir esse acoplamento interno e tornar o fluxo testável sem introduzir serviços distribuídos nem quebrar os contratos existentes da interface web.
 
 **Decisão:** Organizar a aplicação internamente em camadas na borda web (`app/routes.py`, `app/repositories.py`, `app/analysis.py`) e módulos especializados no núcleo (`src/data/`, `src/nlp/`, `src/matching/`), concentrando a orquestração do pipeline na fachada `TalentMatchPipelineFacade`, a criação de adaptadores em `ContextualAdapterFactory` e as políticas de pontuação em `AdherenceScoreStrategy`.

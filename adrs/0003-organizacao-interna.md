@@ -1,6 +1,6 @@
 # ADR 0003: organizar o núcleo de análise em fachada, fábricas e estratégias dentro do monólito modular
 
-**Status:** proposto
+**Status:** aceito
 
 **Contexto:** O TalentMatch AI opera como uma única aplicação Python/Flask, definida no ADR 0001, mas cresceu com estágios acoplados entre `app/analysis.py`, `src/data/`, `src/nlp/` e `src/matching/`. Cada requisição de análise precisava coordenar diretamente NER, anonimização, embeddings, escolha de runtime local do avaliador contextual, cálculo ponderado de aderência e justificativa via Gemini. A equipe de cinco integrantes precisava reduzir esse acoplamento interno e tornar o fluxo testável sem introduzir serviços distribuídos nem quebrar os contratos existentes da interface web.
 

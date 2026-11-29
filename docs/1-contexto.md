@@ -6,6 +6,8 @@ O TalentMatch AI é uma aplicação web desenvolvida em Python, utilizando o fra
 
 O sistema busca facilitar o gerenciamento de vagas e currículos e utiliza técnicas de processamento de linguagem natural para comparar informações de candidatos com os requisitos de oportunidades profissionais.
 
+O fluxo atual é: PDF → NER e extração híbrida → Sentence Transformer e similaridade cosseno para recuperar evidências → Qwen local para avaliar a sustentação documental → aderência documental ponderada → ranking. A similaridade recupera trechos potencialmente relevantes; ela não determina, por si só, se um requisito foi atendido. O Gemini é opcional e produz um parecer textual, sem alterar a pontuação. Os resultados apoiam a revisão humana.
+
 ## 1.2 Problema a ser resolvido
 
 Processos de recrutamento podem envolver grandes quantidades de currículos, tornando a triagem manual demorada e dificultando a comparação consistente entre candidatos e vagas.
@@ -18,7 +20,9 @@ O TalentMatch AI busca apoiar os recrutadores, permitindo organizar os dados e f
 - Organizar currículos associados às vagas.
 - Extrair e processar informações textuais de currículos.
 - Identificar competências e requisitos profissionais.
-- Calcular indicadores de compatibilidade semântica entre requisitos e evidências dos currículos.
+- Recuperar evidências por similaridade semântica e avaliar separadamente a sustentação documental de cada requisito.
+- Calcular a aderência documental ponderada e apresentar o ranking para análise humana.
+- Quando disponível, apresentar o parecer textual opcional do Gemini, sem alterar a pontuação.
 - Apoiar a tomada de decisão dos responsáveis pelo recrutamento.
 
 ## 1.4 Atores envolvidos
@@ -59,14 +63,17 @@ Portanto, essas funcionalidades não foram criadas especificamente para a discip
 
 ### Melhorias realizadas na disciplina de Arquitetura de Software
 
-A partir do sistema existente, foram iniciadas as seguintes melhorias:
+A partir do sistema existente, a equipe incorporou as seguintes melhorias:
 
 - **Documentação do contexto:** identificação do problema, objetivos, atores envolvidos, tecnologias e limites do sistema.
 - **Análise dos atributos de qualidade:** definição de prioridades relacionadas à segurança, manutenibilidade e desempenho.
 - **Documentação arquitetural:** descrição da organização modular do sistema e análise de alternativas arquiteturais.
-- **Registro de decisões:** criação do ADR-0001, que propõe a manutenção de uma aplicação web modular e a melhoria gradual da separação de responsabilidades.
+- **Registro de decisões:** criação do ADR-0001, que aceita a manutenção de uma aplicação monolítica e a melhoria gradual da separação de responsabilidades.
 - **Refatoração orientada a SOLID:** extração da função `format_display_date()` para centralizar a formatação de datas utilizada na apresentação de vagas e currículos.
 - **Testes automatizados:** inclusão de testes para verificar a preservação do comportamento da formatação de datas.
+- **OCP e LSP:** estratégias de aderência e testes de contrato para os casos verificados.
+- **ISP e DIP:** contratos específicos e adaptador de persistência no fluxo de atualização de perfil.
+- **Diagramas e organização interna:** documentação C4, diagramas de sequência e padrões GoF, além do ADR-0003.
 
 As alterações da disciplina buscam melhorar a organização, a compreensão e a manutenção do código existente, sem substituir a arquitetura do Projeto Integrador ou reimplementar suas funcionalidades principais.
 
@@ -75,5 +82,9 @@ As alterações da disciplina buscam melhorar a organização, a compreensão e 
 - [PR #21 — Contexto e atributos de qualidade](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/21)
 - [PR #22 — Documentação arquitetural e ADR-0001](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/22)
 - [PR #23 — Refatoração SRP, testes e documentação SOLID](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/23)
+- [PR #33 — OCP e LSP na aderência](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/33), de `fariasss29` (Kauê): incorporado à main.
+- [PR #38 — edição de perfil, ISP e DIP](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/38), de `jukimura` (Julia): incorporado à main.
+- [PR #40 — ajustes do ADR-0001 e evidências SOLID](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/40), de `BeatrizMaranho`: incorporado à main.
+- [PR #41 — diagramas arquiteturais e ADR-0003](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/41), de `Makezuko`: incorporado à main.
 
-As demais melhorias previstas para a disciplina serão documentadas conforme forem implementadas e validadas pelos integrantes do grupo.
+As evidências acima registram contribuições de diferentes integrantes; sua incorporação não significa que toda a arquitetura já esteja modularizada ou validada em produção.

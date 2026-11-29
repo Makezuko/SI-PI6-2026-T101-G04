@@ -7,10 +7,13 @@ C4Container
 
     System_Boundary(talentmatch, "TalentMatch AI") {
         ContainerDb(armazenamento_local, "Modelos e Sessões Locais", "Disco (models/, instance/)", "Pesos NER/Embeddings/Qwen e FileSystemCache")
-        Container(flask_app, "Aplicação Web e Pipeline", "Python / Flask + Jinja2", "Rotas, telas, PDF/NER, privacidade, Qwen e aderência")
+        Container(flask_app, "Aplicação Web e Pipeline", "Python / Flask + Jinja2", "Rotas, telas, PDF/NER, embeddings, privacidade e aderência")
+        Container(runtime, "Runtime contextual local", "llama.cpp (subprocesso)", "Inferência Qwen quando o backend llama_cpp é selecionado")
     }
 
-    Rel(recrutador, flask_app, "Usa pelo navegador", "HTTPS")
+    Rel(recrutador, flask_app, "Usa pelo navegador", "HTTP local / HTTPS em implantação configurada")
+    Rel(flask_app, runtime, "Avalia evidências", "HTTP loopback")
+    Rel(runtime, armazenamento_local, "Lê pesos Qwen", "Arquivo")
     Rel(flask_app, armazenamento_local, "Lê e grava", "Arquivo")
     Rel(flask_app, supabase, "Autentica e persiste", "HTTPS/REST")
     Rel(flask_app, gemini, "Gera parecer", "HTTPS/JSON")

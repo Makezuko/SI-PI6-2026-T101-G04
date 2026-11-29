@@ -18,7 +18,7 @@ Os testes de [tests/test_format_display_date.py](../tests/test_format_display_da
 
 - **Problema antes:** em [src/matching/adherence.py](../src/matching/adherence.py), `calculate_adherence()` fixava uma única regra de cálculo da aderência documental (`FORMULA_VERSION = "3.1-experimental"`). Qualquer variação na política de pontuação (como impor teto quando um requisito obrigatório tem estado `nao_identificado`, ou ponderar parcialmente itens em `revisao_necessaria`) obrigava editar diretamente a função central já validada.
 - **Solução aplicada (depois):** foi criado o contrato `AdherenceScoreStrategy` em [src/matching/aggregators.py](../src/matching/aggregators.py) e o parâmetro opcional `strategy` em `calculate_adherence()` ([src/matching/adherence.py](../src/matching/adherence.py)). Novas políticas (`StrictMandatoryAdherence`, `ProvisionalWeightedAdherence` ou classes externas como `CustomCeilingAdherenceStrategy` nos testes) estendem o cálculo sem modificar `adherence.py`.
-- **Efeito no código:** preservou 100% da compatibilidade com a fórmula `3.1-experimental` (`WeightedConfirmedAdherence` é o padrão quando `strategy=None`), mantendo intactos os contratos do avaliador contextual e da interface web.
+- **Efeito no código:** `WeightedConfirmedAdherence` é o padrão quando `strategy=None` e mantém a fórmula `3.1-experimental`; os testes verificam a compatibilidade nos casos exercitados.
 
 ```python
 # src/matching/adherence.py
@@ -37,7 +37,7 @@ def calculate_adherence(requirements, decisions, weights=None, strategy=None):
 
 - **Problema antes:** não havia abstrações com múltiplas implementações reais nem testes de contrato garantindo que implementações alternativas mantivessem as mesmas pré e pós-condições exigidas pelos consumidores.
 - **Solução aplicada (depois):** todas as implementações de `AdherenceScoreStrategy` (`WeightedConfirmedAdherence`, `StrictMandatoryAdherence` e `ProvisionalWeightedAdherence`, além de `CustomCeilingAdherenceStrategy`) em [src/matching/aggregators.py](../src/matching/aggregators.py) cumprem o mesmo contrato: recebem `details` validados e `scale > 0`, e retornam `(score, maximum_score, contributions)` com `0.0 <= score <= maximum_score <= 100.0`, sem mutar os dados de entrada e preservando `len(contributions) == len(details)` e `sum(contributions) == score`.
-- **Efeito no código:** qualquer estratégia pode substituir a padrão dentro de `calculate_adherence()` sem quebrar relatórios, ordenação ou invariantes numéricas. Isso é comprovado pela suíte de contrato `test_lsp_contract_for_all_adherence_strategies` em [tests/test_solid_matching.py](../tests/test_solid_matching.py).
+- **Efeito no código:** as estratégias podem ser fornecidas a `calculate_adherence()` pelo mesmo contrato. O teste `test_lsp_contract_for_all_adherence_strategies` em [tests/test_solid_matching.py](../tests/test_solid_matching.py) verifica o formato de saída e invariantes numéricas nos casos exercitados; não demonstra correção geral nem equivalência semântica entre políticas. Estratégias alternativas podem mudar a interpretação da nota e a ordenação dos candidatos. A estratégia padrão continua preservando a fórmula atual `3.1-experimental`.
 
 ```python
 # tests/test_solid_matching.py
@@ -142,6 +142,5 @@ python -m unittest discover -s tests -p "test_contextual.py"
 - **[PR #22 — Documentação arquitetural e ADR-0001](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/22)** e **[PR #21 — Contexto do sistema e atributos de qualidade](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/21)**.
 - **[PR #33 — Refatoração OCP e LSP na aderência documental (Kauê Farias Lourenço)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/33):** implementação de `AdherenceScoreStrategy` em `src/matching/aggregators.py`, extensão em `src/matching/adherence.py`, suíte `tests/test_solid_matching.py` e atualização de `docs/4-solid.md`.
 
-- **PR de ISP e DIP (Julia Kimura):** *[inserir link após a entrega da contribuição correspondente]*.
 - **[PR #38 — Refatoração ISP e DIP na atualização de perfil (Julia Kimura)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/38):** implementação em `app/routes.py`, `app/repositories.py` e `tests/test_web_filters.py`.
 

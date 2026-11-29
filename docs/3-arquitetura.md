@@ -6,22 +6,24 @@ Este documento descreve a arquitetura real do **TalentMatch AI** com base no voc
 
 ## 3.1 Plano macro: Monólito modular em evolução gradual
 
-O **TalentMatch AI** é uma aplicação web desenvolvida em Python/Flask implantada como uma **única unidade de implantação** (*deployment unit*), operando em processo único local (conforme [ADR-0001](../adrs/0001-estrutura-geral.md)).
+O **TalentMatch AI** é uma aplicação web Python/Flask mantida como uma unidade principal de implantação (conforme [ADR-0001](../adrs/0001-estrutura-geral.md)). Com o backend `llama_cpp`, a unidade também inicia um subprocesso auxiliar local; isso não constitui uma arquitetura de microsserviços.
 
-No plano macro, a estrutura segue um **monólito em transição para monólito modular** (Capítulos 5 e 6 de Abreu, 2026): toda a aplicação web (`app/`) e o núcleo de processamento (`src/`) sobem no mesmo processo e compartilham a mesma camada de persistência externa (Supabase), mas o código está particionado por responsabilidades explícitas com pontos de entrada bem definidos ([ADR-0003](../adrs/0003-organizacao-interna.md)).
+No plano macro, a estrutura segue um **monólito em transição para monólito modular** (Capítulos 5 e 6 de Abreu, 2026): os módulos web, NER e embeddings executam no processo Python da aplicação, com persistência externa no Supabase. Quando selecionado, o runtime llama.cpp é iniciado como subprocesso local e acessado por HTTP em `127.0.0.1`; seus recursos e memória são separados dos do processo Python. O código está organizado por responsabilidades, ainda com acoplamentos a reduzir ([ADR-0003](../adrs/0003-organizacao-interna.md)).
 
 ### Justificativa pelo livro (Capítulo 6 — Monolito modular)
 
 - **Quando adotar:** o sistema é mantido por uma equipe pequena (5 integrantes) no mesmo repositório, com ciclo de entrega único e domínio de triagem documental ainda em consolidação. Conforme o Capítulo 6, manter uma única unidade de implantação evita migrações de dados entre serviços, contratos de rede e infraestrutura distribuída enquanto as fronteiras internas amadurecem.
 - **Quando evitar (por que não distribuir agora):** não há múltiplos times independentes disputando janelas de entrega nem plataforma operacional de contêineres/mensageria em produção. Embora o processamento de IA (NER, embeddings e Qwen local) seja mais pesado que o cadastro de vagas, o volume atual ainda não justifica o custo de separar serviços em rede — caso a latência de upload se torne gargalo sob carga, a extração desse fluxo em tarefa assíncrona ou serviço dedicado já está prevista como evolução possível.
 - **Custo real assumido:**
-  - *Operação:* custo mínimo (um único processo Flask + dependências externas gerenciadas via HTTPS).
+  - *Operação:* um processo Flask e, quando configurado, um subprocesso llama.cpp local, além das integrações externas. A execução local documentada usa HTTP em loopback; uma implantação pode configurar HTTPS externamente.
   - *Time e Governança:* exige revisão contínua nos Pull Requests para impedir acoplamento indevido entre rotas, persistência e núcleo de análise, pois o repositório ainda não utiliza uma ferramenta automatizada de fronteira (como `import-linter`) no pipeline.
-  - *Desempenho e Isolamento:* todos os módulos compartilham o mesmo processo e memória; uma falha grave ou bloqueio longo de inferência afeta o processo inteiro (mitigado parcialmente por `MODEL_LOCK` e cache de modelos em `app/analysis.py`).
+  - *Desempenho e Isolamento:* web, NER e embeddings compartilham o processo Python; o subprocesso llama.cpp possui espaço de memória próprio, mas sua falha ou demora pode afetar a análise que aguarda sua resposta. O cache evita recarregar modelos; `MODEL_LOCK` controla concorrência no processo Python, podendo serializar análises, e não isola falhas.
 
 ### Evidências no código (plano macro)
 
 A aplicação sobe em um único servidor Flask com sessão local em arquivo ([app/__init__.py (L13-L31)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/__init__.py#L13-L31)), registra todas as rotas HTTP no mesmo processo ([app/__init__.py (L73-L76)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/__init__.py#L73-L76)) e compartilha em memória o lock reentrante ([app/analysis.py (L17-L18)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/analysis.py#L17-L18)) e o cache dos modelos NER e de embeddings ([app/analysis.py (L64-L77)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/analysis.py#L64-L77)):
+
+O subprocesso e o acesso HTTP local estão implementados em [src/matching/local_runtime.py](../src/matching/local_runtime.py); a escolha do backend ocorre em [src/matching/factory.py](../src/matching/factory.py).
 
 ```python
 app = Flask(__name__)
@@ -84,6 +86,7 @@ flowchart TB
         pesos[("Modelos Locais em Disco")]
         api["Google Gemini API"]
         db[("Supabase Auth / PostgreSQL")]
+        runtime["llama.cpp local<br/>(subprocesso, backend opcional)"]
     end
 
     rotas -->|"chamada de procedimento"| templates
@@ -95,6 +98,8 @@ flowchart TB
     matching -->|"chamada de procedimento"| nlp
     nlp -->|"acesso a dado compartilhado"| pesos
     matching -->|"acesso a dado compartilhado"| pesos
+    matching -->|"HTTP loopback"| runtime
+    runtime -->|"lê pesos Qwen"| pesos
     matching -->|"chamada de procedimento remota"| api
     repo -->|"acesso a dado compartilhado"| db
 
@@ -259,7 +264,7 @@ C4Context
     System_Ext(supabase, "Supabase", "Auth e PostgreSQL de vagas, currículos e análises")
     System_Ext(gemini, "Google Gemini API", "Geração opcional de parecer textual")
 
-    Rel(recrutador, talentmatch, "Usa", "HTTPS")
+    Rel(recrutador, talentmatch, "Usa", "HTTP local / HTTPS em implantação configurada")
     Rel(talentmatch, supabase, "Autentica e persiste", "HTTPS/REST")
     Rel(talentmatch, gemini, "Gera parecer", "HTTPS/JSON")
 
@@ -281,10 +286,13 @@ C4Container
 
     System_Boundary(talentmatch, "TalentMatch AI") {
         ContainerDb(armazenamento_local, "Modelos e Sessões Locais", "Disco (models/, instance/)", "Pesos NER/Embeddings/Qwen e FileSystemCache")
-        Container(flask_app, "Aplicação Web e Pipeline", "Python / Flask + Jinja2", "Rotas, telas, PDF/NER, privacidade, Qwen e aderência")
+        Container(flask_app, "Aplicação Web e Pipeline", "Python / Flask + Jinja2", "Rotas, telas, PDF/NER, embeddings, privacidade e aderência")
+        Container(runtime, "Runtime contextual local", "llama.cpp (subprocesso)", "Inferência Qwen quando o backend llama_cpp é selecionado")
     }
 
-    Rel(recrutador, flask_app, "Usa pelo navegador", "HTTPS")
+    Rel(recrutador, flask_app, "Usa pelo navegador", "HTTP local / HTTPS em implantação configurada")
+    Rel(flask_app, runtime, "Avalia evidências", "HTTP loopback")
+    Rel(runtime, armazenamento_local, "Lê pesos Qwen", "Arquivo")
     Rel(flask_app, armazenamento_local, "Lê e grava", "Arquivo")
     Rel(flask_app, supabase, "Autentica e persiste", "HTTPS/REST")
     Rel(flask_app, gemini, "Gera parecer", "HTTPS/JSON")
@@ -321,6 +329,7 @@ flowchart TB
         supabase[("Supabase Auth<br/>e PostgreSQL")]
         modelos[("Modelos Locais:<br/>NER, Embeddings e Qwen")]
         gemini["Google Gemini API"]
+        runtime["llama.cpp local<br/>(subprocesso, backend opcional)"]
     end
 
     nav -->|"chamada de procedimento remota"| rotas
@@ -336,7 +345,8 @@ flowchart TB
     contextual -->|"chamada de procedimento"| aderencia
 
     repos -->|"acesso a dado compartilhado"| supabase
-    contextual -->|"acesso a dado compartilhado"| modelos
+    contextual -->|"HTTP loopback"| runtime
+    runtime -->|"lê pesos Qwen"| modelos
     nlp_priv -->|"acesso a dado compartilhado"| modelos
     fachada -->|"chamada de procedimento remota"| gemini
 
@@ -364,6 +374,7 @@ sequenceDiagram
     participant Facade as PipelineFacade
     participant DataNLP as src/data + src/nlp
     participant Ctx as contextual + factory
+    participant Runtime as llama.cpp local (subprocesso)
     participant Adh as adherence + Strategy
     participant Gemini as Gemini API
     participant DB as Supabase DB
@@ -385,6 +396,10 @@ sequenceDiagram
     Facade->>Ctx: create_adapter() via ContextualAdapterFactory
     Ctx-->>Facade: Adapter (Transformers ou LlamaCpp)
     Facade->>Ctx: evaluate_batch(reqs, results, inputs, adapter, strategy)
+    opt Backend llama_cpp
+        Ctx->>Runtime: HTTP loopback: avaliação contextual
+        Runtime-->>Ctx: resposta Qwen
+    end
     Ctx->>Adh: calculate_adherence(reqs, decisions, strategy)
     Adh-->>Ctx: pontuação ponderada e detalhes
     Ctx-->>Facade: resultado documental

@@ -6,7 +6,7 @@ C4Context
     System_Ext(supabase, "Supabase", "Auth e PostgreSQL de vagas, currículos e análises")
     System_Ext(gemini, "Google Gemini API", "Geração opcional de parecer textual")
 
-    Rel(recrutador, talentmatch, "Usa", "HTTPS")
+    Rel(recrutador, talentmatch, "Usa", "HTTP local / HTTPS em implantação configurada")
     Rel(talentmatch, supabase, "Autentica e persiste", "HTTPS/REST")
     Rel(talentmatch, gemini, "Gera parecer", "HTTPS/JSON")
 

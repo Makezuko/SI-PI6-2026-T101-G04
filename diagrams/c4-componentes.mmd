@@ -18,6 +18,7 @@ flowchart TB
         supabase[("Supabase Auth<br/>e PostgreSQL")]
         modelos[("Modelos Locais:<br/>NER, Embeddings e Qwen")]
         gemini["Google Gemini API"]
+        runtime["llama.cpp local<br/>(subprocesso, backend opcional)"]
     end
 
     nav -->|"chamada de procedimento remota"| rotas
@@ -33,7 +34,8 @@ flowchart TB
     contextual -->|"chamada de procedimento"| aderencia
 
     repos -->|"acesso a dado compartilhado"| supabase
-    contextual -->|"acesso a dado compartilhado"| modelos
+    contextual -->|"HTTP loopback"| runtime
+    runtime -->|"lê pesos Qwen"| modelos
     nlp_priv -->|"acesso a dado compartilhado"| modelos
     fachada -->|"chamada de procedimento remota"| gemini
 

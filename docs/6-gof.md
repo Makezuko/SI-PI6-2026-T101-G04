@@ -32,41 +32,45 @@ def calculate_adherence(requirements, decisions, weights=None, strategy=None):
     score, maximum_score, contributions = active_strategy.compute(details, scale)
 ```
 
-> *Links permanentes (substituir `<COMMIT_HASH>` após o merge na `main`):*
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/src/matching/aggregators.py#L8-L35`
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/src/matching/adherence.py#L13-L64`
+> **Links permanentes:**
+> - [src/matching/aggregators.py (L8-L35)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/aggregators.py#L8-L35)
+> - [src/matching/adherence.py (L13-L64)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/adherence.py#L13-L64)
 
 ### Diagrama de classes (Mermaid)
 
+Fonte do diagrama: [diagrams/gof-strategy.mmd](../diagrams/gof-strategy.mmd)
+
 ```mermaid
 classDiagram
+    class TalentMatchPipelineFacade {
+        -strategy: AdherenceScoreStrategy
+        +analyze_resume(job, resume, requirements, config, strategy) dict
+    }
     class AdherenceScoreStrategy {
         <<protocol>>
         +version: str
-        +compute(details: list~dict~, scale: float) tuple~float, float, list~float~~
+        +compute(details: list[dict], scale: float) tuple[float, float, list[float]]
     }
     class WeightedConfirmedAdherence {
         +version: str
-        +compute(details: list~dict~, scale: float) tuple~float, float, list~float~~
+        +compute(details: list[dict], scale: float) tuple[float, float, list[float]]
     }
     class StrictMandatoryAdherence {
         +max_score_when_missing: float
         +version: str
-        +compute(details: list~dict~, scale: float) tuple~float, float, list~float~~
+        +compute(details: list[dict], scale: float) tuple[float, float, list[float]]
     }
     class ProvisionalWeightedAdherence {
         +provisional_factor: float
         +version: str
-        +compute(details: list~dict~, scale: float) tuple~float, float, list~float~~
-    }
-    class AdherenceModule {
-        +calculate_adherence(requirements, decisions, weights, strategy) dict
+        +compute(details: list[dict], scale: float) tuple[float, float, list[float]]
     }
 
+    TalentMatchPipelineFacade o--> AdherenceScoreStrategy : estratégia ativa
     AdherenceScoreStrategy <|.. WeightedConfirmedAdherence
     AdherenceScoreStrategy <|.. StrictMandatoryAdherence
     AdherenceScoreStrategy <|.. ProvisionalWeightedAdherence
-    AdherenceModule --> AdherenceScoreStrategy : usa
+    note for AdherenceScoreStrategy "Contexto: calculate_adherence() em src/matching/adherence.py recebe a estratégia (padrão WeightedConfirmedAdherence) e chama compute()"
 ```
 
 - **Benefício:** Novas políticas de aderência entram como classes isoladas sem alterar `calculate_adherence()`, preservando o contrato padrão `3.1-experimental` e os testes de regressão.
@@ -100,11 +104,13 @@ def create_adapter(path=None):
     return factory.create_adapter(path or config['model'], config['runtime'])
 ```
 
-> *Links permanentes (substituir `<COMMIT_HASH>` após o merge na `main`):*
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/src/matching/factory.py#L11-L49`
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/src/matching/contextual.py#L88-L93`
+> **Links permanentes:**
+> - [src/matching/factory.py (L11-L49)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/factory.py#L11-L49)
+> - [src/matching/contextual.py (L88-L93)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/contextual.py#L88-L93)
 
 ### Diagrama de classes (Mermaid)
+
+Fonte do diagrama: [diagrams/gof-factory-method.mmd](../diagrams/gof-factory-method.mmd)
 
 ```mermaid
 classDiagram
@@ -118,6 +124,13 @@ classDiagram
     class LlamaCppAdapterFactory {
         +create_adapter(model_path: str, runtime_path: str) Adapter
     }
+    class LocalTransformersAdapter {
+        +generate(payload: dict) str
+    }
+    class LlamaCppAdapter {
+        +generate(payload: dict) str
+        +close() None
+    }
     class Adapter {
         <<protocol>>
         +generate(payload: dict) str
@@ -125,8 +138,11 @@ classDiagram
 
     ContextualAdapterFactory <|-- TransformersAdapterFactory
     ContextualAdapterFactory <|-- LlamaCppAdapterFactory
-    TransformersAdapterFactory ..> Adapter : cria
-    LlamaCppAdapterFactory ..> Adapter : cria
+    TransformersAdapterFactory ..> LocalTransformersAdapter : cria
+    LlamaCppAdapterFactory ..> LlamaCppAdapter : cria
+    LocalTransformersAdapter ..|> Adapter
+    LlamaCppAdapter ..|> Adapter
+    note for ContextualAdapterFactory "Selecionada por get_contextual_adapter_factory(backend); usada por create_adapter() em src/matching/contextual.py"
 ```
 
 - **Benefício:** Desacopla `contextual.py` da instanciação concreta dos runtimes (`transformers` e `llama_cpp`) e facilita a adição de novos backends sem alterar o fluxo principal.
@@ -176,40 +192,45 @@ def analyze(job, resume):
     return {**versions(job, resume, config), **{k: v for k, v in config.items() if k != 'contextual'}, 'result': result}
 ```
 
-> *Links permanentes (substituir `<COMMIT_HASH>` após o merge na `main`):*
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/src/matching/facade.py#L28-L179`
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/app/analysis.py#L80-L98`
+> **Links permanentes:**
+> - [src/matching/facade.py (L28-L179)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/facade.py#L28-L179)
+> - [app/analysis.py (L80-L98)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/app/analysis.py#L80-L98)
 
 ### Diagrama de classes (Mermaid)
 
+Fonte do diagrama: [diagrams/gof-facade.mmd](../diagrams/gof-facade.mmd)
+
 ```mermaid
 classDiagram
-    class AppAnalysis {
-        +analyze(job, resume) dict
-    }
     class TalentMatchPipelineFacade {
         -models_loader
         -contextual_loader
         -justification_generator
+        -lock: RLock
+        -strategy: AdherenceScoreStrategy
         +analyze_resume(job, resume, requirements, config, strategy) dict
     }
-    class PrivacyAndExtraction {
-        +anonymize_for_analysis()
-        +extract_skills()
+    class ResumeNERPredictor {
+        +predict(text: str, minimum_confidence: float, include_tokens: bool) dict[str, Any]
     }
-    class SemanticAndContextual {
-        +aggregate_requirement_windows()
-        +compare()
-        +evaluate_batch()
+    class ResumeEmbedder {
+        +encode(semantic_inputs: list[dict]) dict[str, Any]
     }
-    class LlmJustification {
-        +generate_llm_justification()
+    class Adapter {
+        <<protocol>>
+        +generate(payload: dict) str
+    }
+    class AdherenceScoreStrategy {
+        <<protocol>>
+        +version: str
+        +compute(details: list[dict], scale: float) tuple[float, float, list[float]]
     }
 
-    AppAnalysis --> TalentMatchPipelineFacade : delega
-    TalentMatchPipelineFacade --> PrivacyAndExtraction : coordena
-    TalentMatchPipelineFacade --> SemanticAndContextual : coordena
-    TalentMatchPipelineFacade --> LlmJustification : coordena
+    TalentMatchPipelineFacade ..> ResumeNERPredictor : extrai entidades
+    TalentMatchPipelineFacade ..> ResumeEmbedder : gera embeddings
+    TalentMatchPipelineFacade ..> Adapter : carrega e repassa
+    TalentMatchPipelineFacade o--> AdherenceScoreStrategy : repassa
+    note for TalentMatchPipelineFacade "Cliente: analyze() em app/analysis.py. Também coordena as funções anonymize_for_analysis(), extract_skills(), aggregate_requirement_windows(), compare(), evaluate_batch() e generate_llm_justification()"
 ```
 
 - **Benefício:** Reduziu o acoplamento direto de `app/analysis.py` aos subsistemas de NLP, privacidade, Qwen e Gemini, centralizando a execução do pipeline em um ponto único reutilizável e testável.

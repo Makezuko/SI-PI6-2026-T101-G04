@@ -287,6 +287,10 @@
         ) %}
       {% endif %}
 
+      {% if c.analysis and c.analysis.undecided %}
+        {% set c = dict(c, score=none, ranking_score=none) %}
+      {% endif %}
+
       {% set score_level = 'low' if c.score is not none and c.score < 50
         else ('mid' if c.score is not none and c.score < 70
         else ('high' if c.score is not none else 'pending')) %}
@@ -317,16 +321,15 @@
         <div class="cand-main ranking-candidate-main">
 
           <div class="ranking-candidate-title">
-
             <div class="cand-name">
               {{ c.name }}
             </div>
 
             {% set status_class = c.status|lower %}
 
-              <span class="status-badge {{ status_class }} candidate-list-status">
+            <span class="status-badge {{ status_class }} candidate-list-status">
               <span></span>
-                Status: {{ c.status }}
+              Status: {{ c.status }}
             </span>
 
           </div>

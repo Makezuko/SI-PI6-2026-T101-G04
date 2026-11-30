@@ -26,7 +26,7 @@ class PipelineExecutionError(ValueError):
 
 
 class TalentMatchPipelineFacade:
-    """Unifica extração NER, anonimização, embeddings, avaliador contextual e justificativa."""
+    """Unifica extração, anonimização, recuperação e avaliação das evidências."""
 
     def __init__(
         self,
@@ -157,7 +157,8 @@ class TalentMatchPipelineFacade:
             except ContextualTechnicalError as error:
                 event("ANALYSIS_TECHNICAL_ERROR", error_code=error.code)
                 raise PipelineExecutionError(
-                    f"Falha técnica contextual [{error.code}]. Execução {execution_id.get()}. Nenhuma nova análise foi salva."
+                    f"Falha técnica contextual [{error.code}]. Execução {execution_id.get()}. "
+                    "Nenhuma nova análise foi salva."
                 ) from None
 
         result["extraction_diagnostic"] = {

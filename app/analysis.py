@@ -9,7 +9,12 @@ from pathlib import Path
 from threading import RLock
 
 from app.requisitos import parse_requirements
-from src.matching.adherence import FORMULA_VERSION, DEFAULT_WEIGHTS, STATES
+from src.matching.adherence import (
+    FORMULA_VERSION,
+    DEFAULT_WEIGHTS,
+    STATES,
+    evaluate_requirements,
+)
 from src.matching.facade import PipelineExecutionError, TalentMatchPipelineFacade
 from src.matching.llm_justification import generate_llm_justification, is_justification_available
 from src.matching.telemetry import event
@@ -85,6 +90,7 @@ def analyze(job, resume):
         contextual_loader=load_contextual_model,
         justification_generator=generate_llm_justification,
         lock=MODEL_LOCK,
+        documental_evaluator=evaluate_requirements,
     )
     try:
         result = facade.analyze_resume(
@@ -110,11 +116,7 @@ def load_contextual_model(path, revision, backend=None, runtime=None, runtime_re
 
 
 def is_current_documental_result(result):
-    """Hashes não bastam: valide também o contrato JSON usado pelos templates.
-
-    Um servidor antigo pode continuar gravando o formato semântico enquanto os
-    templates já foram atualizados no disco. Não converta essas notas em aderência.
-    """
+    """Hashes não bastam: valide também o contrato JSON usado pelos templates."""
     if not isinstance(result, dict):
         return False
     if (result.get('formula_version') != FORMULA_VERSION
@@ -150,6 +152,7 @@ def is_current_documental_result(result):
 
 
 def result_matches_mode(result, config):
+    """Aceita somente resultados atuais compatíveis com o modo ativo."""
     if not is_current_documental_result(result):
         return False
     ctx = config['contextual']
@@ -159,6 +162,7 @@ def result_matches_mode(result, config):
     from src.matching.contextual import FORMULA_VERSION as CONTEXTUAL_FORMULA, validate
     if actual != ctx or result.get('contextual_formula_version') != CONTEXTUAL_FORMULA:
         return False
+
     try:
         for item in result['details']:
             trace = item['diagnostic']
@@ -258,7 +262,6 @@ def process_resume(client, job, resume):
     from app.repositories import save_analysis, get_resume
     event('ANALYSIS_EFFECTIVE_CONFIG', **process_configuration())
     payload = analyze(job, resume)
-    # Evita publicar como atual uma análise cujo texto/requisitos mudaram durante o cálculo.
     from app.repositories import get_job
     latest_job = get_job(client, job['id'])
     latest_resume = get_resume(client, job['id'], resume['id'])

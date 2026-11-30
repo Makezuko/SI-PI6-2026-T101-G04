@@ -1,6 +1,6 @@
 # ADR-0007 — Dados no Supabase com acesso por proprietário e análises versionadas
 
-**Status:** Proposto
+**Status:** Aceito
 
 **Responsável:** Julia
 
@@ -96,4 +96,4 @@ A conferência da migração 004 pode ser feita com [`sql/conferir_integracao_ad
 
 A integração de currículos e análises (migração 004, `content_hash` e `upsert` versionado) entrou na `main` pelo commit [497a116](https://github.com/Makezuko/SI-PI6-2026-T101-G04/commit/497a116), em 12/11/2026, antes da proteção do `main` e sem PR. As políticas de exclusão (migração 005) entraram pelo [PR #37](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/37).
 
-O registro desta decisão é feito no PR deste ADR.
+O registro desta decisão é feito no [PR #47](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/47).

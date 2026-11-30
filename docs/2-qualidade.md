@@ -14,7 +14,7 @@ Currículos e perfis contêm dados pessoais. A configuração de sessão inclui:
     SESSION_COOKIE_SECURE=os.getenv('SESSION_COOKIE_SECURE', 'false').lower() == 'true',
 ```
 
-[Configuração de sessão (L26-L28)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/__init__.py#L26-L28) mostra os atributos do cookie; `Secure` depende de configuração. **Decisão:** [ADR-0006 proposto](../adrs/0006-protecao-sessao.md), que registra a configuração já implementada. **Cenário:** após login em implantação HTTPS configurada, a equipe inspeciona `Set-Cookie`. **Medida e expectativa:** contar os três atributos `HttpOnly`, `SameSite=Lax` e `Secure`; espera-se encontrar 3 de 3. **Resultado medido:** não medido nesta tarefa. Implantação, acesso de outros usuários e RLS reais exigem validação integrada; testes com Supabase simulado não comprovam RLS real.
+[Configuração de sessão (L26-L28)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/__init__.py#L26-L28) mostra os atributos do cookie; `Secure` depende de configuração. **Decisão:** [ADR-0006 aceito](../adrs/0006-protecao-sessao.md), que registra a configuração já implementada. **Cenário:** após login em implantação HTTPS configurada, a equipe inspeciona `Set-Cookie`. **Medida e expectativa:** contar os três atributos `HttpOnly`, `SameSite=Lax` e `Secure`; espera-se encontrar 3 de 3. **Resultado medido:** não medido nesta tarefa. Implantação, acesso de outros usuários e RLS reais exigem validação integrada; testes com Supabase simulado não comprovam RLS real.
 
 ## Manutenibilidade
 

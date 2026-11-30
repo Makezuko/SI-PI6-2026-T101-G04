@@ -1,4 +1,5 @@
 """Testes unitários dos padrões GoF (Strategy, Factory Method e Facade)."""
+
 import json
 import os
 import unittest
@@ -82,17 +83,20 @@ class FactoryMethodTests(unittest.TestCase):
             def create_adapter(self, model_path: str, runtime_path: str = ""):
                 return (sentinel, model_path, runtime_path)
 
-        with patch.dict(
-            os.environ,
-            {
-                "CONTEXTUAL_BACKEND": "llama_cpp",
-                "CONTEXTUAL_MODEL_PATH": "modelos/qwen.gguf",
-                "CONTEXTUAL_RUNTIME_PATH": "bin/llama-cli",
-            },
-        ), patch(
-            "src.matching.factory.get_contextual_adapter_factory",
-            return_value=_StubFactory(),
-        ) as getter:
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "CONTEXTUAL_BACKEND": "llama_cpp",
+                    "CONTEXTUAL_MODEL_PATH": "modelos/qwen.gguf",
+                    "CONTEXTUAL_RUNTIME_PATH": "bin/llama-cli",
+                },
+            ),
+            patch(
+                "src.matching.factory.get_contextual_adapter_factory",
+                return_value=_StubFactory(),
+            ) as getter,
+        ):
             created = create_adapter()
 
         getter.assert_called_once_with("llama_cpp")
@@ -186,15 +190,18 @@ class FacadeTests(unittest.TestCase):
         self.assertEqual(result["formula_version"], "3.1-provisional-weighted")
         self.assertGreater(result["score"], 66.0)
 
-    def test_facade_rejects_disabled_contextual_evaluator(self):
+    def test_facade_uses_documental_evaluator_when_contextual_is_disabled(self):
         disabled_cfg = dict(
             self.contextual_config,
             contextual=dict(self.contextual_config["contextual"], enabled=False),
         )
-        with self.assertRaises(PipelineExecutionError):
-            self._facade().analyze_resume(
-                self.job, self.resume, self.requirements, disabled_cfg
-            )
+        facade = self._facade(
+            contextual_loader=lambda *_: self.fail("A avaliação contextual não deve ser carregada")
+        )
+        result = facade.analyze_resume(self.job, self.resume, self.requirements, disabled_cfg)
+
+        self.assertEqual(result["score_name"], "aderencia_documental")
+        self.assertNotIn("contextual_formula_version", result)
 
     def test_facade_raises_pipeline_error_when_contextual_model_unavailable(self):
         with self.assertRaises(PipelineExecutionError):

@@ -12,7 +12,7 @@ from src.matching.semantic import compare
 
 
 def preflight(directory):
-    directory = private_output(directory)
+    directory = private_output(directory).resolve()
     manifest = read(directory / 'manifest.json')
     if manifest['status'] != 'awaiting_human_review' or len(manifest['selected_resumes']) != 10:
         raise ValueError('Preparação incompleta.')

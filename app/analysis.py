@@ -10,7 +10,12 @@ from pathlib import Path
 from threading import RLock
 
 from app.requisitos import parse_requirements
-from src.matching.adherence import FORMULA_VERSION, DEFAULT_WEIGHTS, STATES
+from src.matching.adherence import (
+    FORMULA_VERSION,
+    DEFAULT_WEIGHTS,
+    STATES,
+    evaluate_requirements as evaluate_requirements,
+)
 from src.matching.facade import PipelineExecutionError, TalentMatchPipelineFacade
 from src.matching.llm_justification import generate_llm_justification, is_justification_available
 from src.matching.telemetry import event
@@ -57,9 +62,7 @@ def process_configuration():
 def versions(job, resume, config=None):
     requirements = parse_requirements(job["requirements_data"])
     return {
-        "requirements_hash": fingerprint(
-            [{k: v for k, v in item.items() if k != "condition"} for item in requirements["items"]]
-        ),
+        "requirements_hash": fingerprint(requirements["items"]),
         "text_hash": fingerprint(resume["raw_text"]),
         "config_hash": fingerprint(configuration() if config is None else config),
     }
@@ -96,6 +99,14 @@ def load_models(ner_path, embedding_model):
 def analyze(job, resume):
     requirements = confirmed_requirements(job)
     config = configuration()
+    if (
+        not isinstance(config, dict)
+        or not isinstance(config.get("contextual"), dict)
+        or not {"ner_model", "embedding_model"}.issubset(config)
+        or not isinstance(config["contextual"].get("enabled"), bool)
+    ):
+        raise AnalysisError("Configuração contextual e dos modelos está incompleta.")
+
     facade = TalentMatchPipelineFacade(
         models_loader=load_models,
         contextual_loader=load_contextual_model,
@@ -131,11 +142,7 @@ def load_contextual_model(path, revision, backend=None, runtime=None, runtime_re
 
 
 def is_current_documental_result(result):
-    """Hashes não bastam: valide também o contrato JSON usado pelos templates.
-
-    Um servidor antigo pode continuar gravando o formato semântico enquanto os
-    templates já foram atualizados no disco. Não converta essas notas em aderência.
-    """
+    """Hashes não bastam: valide também o contrato JSON usado pelos templates."""
     if not isinstance(result, dict):
         return False
     if (
@@ -194,16 +201,28 @@ def is_current_documental_result(result):
 
 
 def result_matches_mode(result, config):
+    """Aceita somente resultados atuais compatíveis com o modo ativo."""
     if not is_current_documental_result(result):
         return False
     ctx = config["contextual"]
-    actual = result.get("contextual_configuration")
+    has_contextual_metadata = (
+        "contextual_configuration" in result or "contextual_formula_version" in result
+    )
+
+    # O modo documental determinístico não carrega metadados contextuais.
+    # Metadados inesperados indicam mistura de modos e invalidam o registro.
     if not ctx["enabled"]:
-        return False
+        return not has_contextual_metadata
+
     from src.matching.contextual import FORMULA_VERSION as CONTEXTUAL_FORMULA, validate
 
-    if actual != ctx or result.get("contextual_formula_version") != CONTEXTUAL_FORMULA:
+    if (
+        not has_contextual_metadata
+        or result.get("contextual_configuration") != ctx
+        or result.get("contextual_formula_version") != CONTEXTUAL_FORMULA
+    ):
         return False
+
     try:
         for item in result["details"]:
             trace = item["diagnostic"]
@@ -279,12 +298,7 @@ def dashboard_scores(client, jobs):
     config_hash = fingerprint(config)
     jobs_by_id = {str(job["id"]): job for job in jobs}
     req_hashes = {
-        str(job["id"]): fingerprint(
-            [
-                {k: v for k, v in item.items() if k != "condition"}
-                for item in parse_requirements(job["requirements_data"])["items"]
-            ]
-        )
+        str(job["id"]): fingerprint(parse_requirements(job["requirements_data"])["items"])
         for job in jobs
     }
     analyses_by_pair = {}
@@ -326,7 +340,6 @@ def process_resume(client, job, resume):
 
     event("ANALYSIS_EFFECTIVE_CONFIG", **process_configuration())
     payload = analyze(job, resume)
-    # Evita publicar como atual uma análise cujo texto/requisitos mudaram durante o cálculo.
     from app.repositories import get_job
 
     latest_job = get_job(client, job["id"])

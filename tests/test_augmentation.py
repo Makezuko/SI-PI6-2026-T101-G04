@@ -14,7 +14,6 @@ from src.augmentation.augment import (
 
 
 class AugmentationTests(unittest.TestCase):
-
     def setUp(self):
         """
         Cria um currículo pequeno com offsets conhecidos.
@@ -74,9 +73,7 @@ class AugmentationTests(unittest.TestCase):
         )
 
         extracted_entities = [
-            augmented["content"][
-                entity["start"]:entity["end"]
-            ]
+            augmented["content"][entity["start"] : entity["end"]]
             for entity in augmented["entidades"]
         ]
 

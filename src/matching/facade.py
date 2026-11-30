@@ -14,6 +14,7 @@ from src.data.privacy import (
     valid_entity,
 )
 from src.matching.aggregators import AdherenceScoreStrategy
+from src.matching.adherence import calculate_adherence, evaluate_requirements
 from src.matching.contextual import ContextualTechnicalError, evaluate_batch
 from src.matching.documental_rules import unsafe
 from src.matching.llm_justification import generate_llm_justification
@@ -27,7 +28,7 @@ class PipelineExecutionError(ValueError):
 
 
 class TalentMatchPipelineFacade:
-    """Unifica extração NER, anonimização, embeddings, avaliador contextual e justificativa."""
+    """Unifica extração, anonimização, recuperação e avaliação das evidências."""
 
     def __init__(
         self,
@@ -52,11 +53,6 @@ class TalentMatchPipelineFacade:
         strategy: AdherenceScoreStrategy | None = None,
     ) -> dict:
         """Executa o fluxo contextual ponta a ponta e retorna o dicionário de resultado."""
-        if not config["contextual"]["enabled"]:
-            raise PipelineExecutionError(
-                "Avaliador contextual não configurado. Prepare modelos e runtime e execute "
-                "scripts/iniciar_contextual.ps1; consulte docs/avaliacao-contextual.md."
-            )
         active_strategy = self._strategy if strategy is None else strategy
         raw = resume["raw_text"]
 
@@ -132,32 +128,41 @@ class TalentMatchPipelineFacade:
             else:
                 results = [{"id": item["id"], "ranking": []} for item in safe_requirements]
 
-        with self._lock:
-            ctx = config["contextual"]
-            event("MODEL_LOAD_START")
-            try:
-                adapter = self._contextual_loader(
-                    ctx["model"],
-                    ctx["revision"],
-                    ctx["backend"],
-                    ctx["runtime"],
-                    ctx["runtime_revision"],
-                )
-                if adapter is None:
-                    raise ContextualTechnicalError("MODEL_LOAD_ERROR")
-                event("MODEL_LOAD_OK")
-                result = evaluate_batch(
-                    safe_requirements,
-                    results,
-                    inputs,
-                    adapter,
-                    strategy=active_strategy,
-                )
-            except ContextualTechnicalError as error:
-                event("ANALYSIS_TECHNICAL_ERROR", error_code=error.code)
-                raise PipelineExecutionError(
-                    f"Falha técnica contextual [{error.code}]. Execução {execution_id.get()}. Nenhuma nova análise foi salva."
-                ) from None
+        if not config["contextual"]["enabled"]:
+            decisions = evaluate_requirements(safe_requirements, results, inputs)
+            result = calculate_adherence(
+                safe_requirements,
+                decisions,
+                strategy=active_strategy,
+            )
+        else:
+            with self._lock:
+                ctx = config["contextual"]
+                event("MODEL_LOAD_START")
+                try:
+                    adapter = self._contextual_loader(
+                        ctx["model"],
+                        ctx["revision"],
+                        ctx["backend"],
+                        ctx["runtime"],
+                        ctx["runtime_revision"],
+                    )
+                    if adapter is None:
+                        raise ContextualTechnicalError("MODEL_LOAD_ERROR")
+                    event("MODEL_LOAD_OK")
+                    result = evaluate_batch(
+                        safe_requirements,
+                        results,
+                        inputs,
+                        adapter,
+                        strategy=active_strategy,
+                    )
+                except ContextualTechnicalError as error:
+                    event("ANALYSIS_TECHNICAL_ERROR", error_code=error.code)
+                    raise PipelineExecutionError(
+                        f"Falha técnica contextual [{error.code}]. Execução {execution_id.get()}. "
+                        "Nenhuma nova análise foi salva."
+                    ) from None
 
         result["extraction_diagnostic"] = {
             "requirements_received": [item["id"] for item in safe_requirements],

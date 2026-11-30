@@ -1,4 +1,5 @@
 """Testes determinísticos de agregação, sem modelos, downloads ou banco."""
+
 import copy
 import io
 import json
@@ -27,7 +28,8 @@ class ScoreTests(unittest.TestCase):
     def set_similarity(self, value, index=0):
         self.results[index]["top_similarity"] = value
         self.results[index]["ranking"] = [
-            {**self.results[index]["ranking"][0], "similarity": value}]
+            {**self.results[index]["ranking"][0], "similarity": value}
+        ]
 
     def test_known_example_and_contributions(self):
         output = self.calculate()
@@ -35,14 +37,20 @@ class ScoreTests(unittest.TestCase):
         self.assertAlmostEqual(output["score"], 63)
         self.assertEqual(output["score_name"], "indice_compatibilidade_semantica")
         self.assertEqual(output["formula_version"], "2.1")
-        self.assertEqual(output["score"], math.fsum(
-            item["contribution_points"] for item in output["details"]))
-        self.assertEqual([item["contribution_points"] for item in output["details"]],
-                         [36, 27, 0])
+        self.assertEqual(
+            output["score"], math.fsum(item["contribution_points"] for item in output["details"])
+        )
+        self.assertEqual([item["contribution_points"] for item in output["details"]], [36, 27, 0])
         self.assertEqual(output["mandatory_status"], "atendido")
-        self.assertEqual(output["details"][0]["best_evidence"], {
-            "text": self.results[0]["ranking"][0]["text"], "source": "project",
-            "input_index": 0, "chunk_index": 0})
+        self.assertEqual(
+            output["details"][0]["best_evidence"],
+            {
+                "text": self.results[0]["ranking"][0]["text"],
+                "source": "project",
+                "input_index": 0,
+                "chunk_index": 0,
+            },
+        )
         json.dumps(output, allow_nan=False)
 
     def test_weights_and_levels(self):
@@ -56,48 +64,66 @@ class ScoreTests(unittest.TestCase):
             requirement["tipo"] = "comportamental"
         changed = self.calculate({"obrigatorio": 80, "desejavel": 20})
         self.assertEqual(output["score"], changed["score"])
-        self.assertEqual([d["max_points"] for d in output["details"]],
-                         [d["max_points"] for d in changed["details"]])
+        self.assertEqual(
+            [d["max_points"] for d in output["details"]],
+            [d["max_points"] for d in changed["details"]],
+        )
 
     def test_requested_90_10_example(self):
         requirements = [
-            {"id": f"M{i}", "text": f"Obrigatório {i}", "nivel": "obrigatorio"}
-            for i in range(3)
-        ] + [
-            {"id": f"D{i}", "text": f"Desejável {i}", "nivel": "desejavel"}
-            for i in range(2)
-        ]
+            {"id": f"M{i}", "text": f"Obrigatório {i}", "nivel": "obrigatorio"} for i in range(3)
+        ] + [{"id": f"D{i}", "text": f"Desejável {i}", "nivel": "desejavel"} for i in range(2)]
         results = [
-            {"id": item["id"], "top_similarity": similarity,
-             "ranking": [{"text": item["text"], "source": "skill",
-                          "similarity": similarity, "input_index": index,
-                          "chunk_index": 0}]}
-            for index, (item, similarity) in enumerate(zip(
-                requirements, [1.0, 1.0, 1.0, 0.8, 0.8]))
+            {
+                "id": item["id"],
+                "top_similarity": similarity,
+                "ranking": [
+                    {
+                        "text": item["text"],
+                        "source": "skill",
+                        "similarity": similarity,
+                        "input_index": index,
+                        "chunk_index": 0,
+                    }
+                ],
+            }
+            for index, (item, similarity) in enumerate(zip(requirements, [1.0, 1.0, 1.0, 0.8, 0.8]))
         ]
         output = calculate_similarity_index(requirements, results)
         self.assertAlmostEqual(output["score"], 98)
-        self.assertEqual([item["max_points"] for item in output["details"]],
-                         [30, 30, 30, 5, 5])
-        self.assertEqual([item["contribution_points"] for item in output["details"]],
-                         [30, 30, 30, 4, 4])
+        self.assertEqual([item["max_points"] for item in output["details"]], [30, 30, 30, 5, 5])
+        self.assertEqual(
+            [item["contribution_points"] for item in output["details"]], [30, 30, 30, 4, 4]
+        )
 
     def test_similarity_threshold_is_inclusive_and_zeroes_lower_matches(self):
-        self.set_similarity(.50, index=0)
-        self.set_similarity(.499, index=1)
+        self.set_similarity(0.50, index=0)
+        self.set_similarity(0.499, index=1)
         output = self.calculate()
         self.assertTrue(output["details"][0]["compatible"])
         self.assertFalse(output["details"][1]["compatible"])
-        self.assertEqual(output["details"][0]["aggregation_value"], .50)
+        self.assertEqual(output["details"][0]["aggregation_value"], 0.50)
         self.assertEqual(output["details"][1]["aggregation_value"], 0)
         self.assertEqual(output["details"][1]["contribution_points"], 0)
         self.assertEqual(output["mandatory_status"], "incompativel")
 
     def test_single_present_category_receives_all_100_points(self):
         requirement = [{"id": "R1", "text": "Python", "nivel": "obrigatorio"}]
-        result = [{"id": "R1", "top_similarity": .6,
-                   "ranking": [{"text": "Python", "source": "skill",
-                                "similarity": .6, "input_index": 0, "chunk_index": 0}]}]
+        result = [
+            {
+                "id": "R1",
+                "top_similarity": 0.6,
+                "ranking": [
+                    {
+                        "text": "Python",
+                        "source": "skill",
+                        "similarity": 0.6,
+                        "input_index": 0,
+                        "chunk_index": 0,
+                    }
+                ],
+            }
+        ]
         output = calculate_similarity_index(requirement, result)
         self.assertEqual(output["score"], 60)
         self.assertEqual(output["details"][0]["max_points"], 100)
@@ -113,10 +139,10 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(expected, self.calculate())
 
     def test_negative_cosine_preserved(self):
-        self.set_similarity(-.8)
+        self.set_similarity(-0.8)
         output = self.calculate()
         detail = output["details"][0]
-        self.assertEqual(detail["original_cosine"], -.8)
+        self.assertEqual(detail["original_cosine"], -0.8)
         self.assertEqual(detail["aggregation_value"], 0)
         self.assertEqual(detail["contribution_points"], 0)
         self.assertAlmostEqual(output["score"], 27)
@@ -167,16 +193,33 @@ class ScoreTests(unittest.TestCase):
                     calculate_similarity_index(requirements, results)
 
     def test_invalid_requirements(self):
-        for value in ([], None, {}, [None], [{}], [{"id": " ", "text": "Python"}],
-                      [{"id": "R1", "text": " "}], [{"id": "R1", "text": 2}]):
+        for value in (
+            [],
+            None,
+            {},
+            [None],
+            [{}],
+            [{"id": " ", "text": "Python"}],
+            [{"id": "R1", "text": " "}],
+            [{"id": "R1", "text": 2}],
+        ):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 calculate_similarity_index(value, self.results)
         with self.assertRaises(ValueError):
             calculate_similarity_index(self.requirements, None)
 
     def test_bad_numeric_values_in_top_and_all_ranking_entries(self):
-        for value in (float("nan"), float("inf"), -float("inf"), True, False,
-                      1.01, -1.01, "0.8", None):
+        for value in (
+            float("nan"),
+            float("inf"),
+            -float("inf"),
+            True,
+            False,
+            1.01,
+            -1.01,
+            "0.8",
+            None,
+        ):
             with self.subTest(value=value):
                 self.setUp()
                 self.results[0]["top_similarity"] = value
@@ -193,19 +236,26 @@ class ScoreTests(unittest.TestCase):
             output = self.calculate()
             self.assertEqual(output["details"][0]["original_cosine"], value)
             self.assertEqual(output["details"][0]["aggregation_value"], expected)
-        self.set_similarity(.8)
+        self.set_similarity(0.8)
         self.results[0]["ranking"][0]["similarity"] += 5e-10
         self.calculate()
-        for value in (0, .5, 1, -1):
+        for value in (0, 0.5, 1, -1):
             for index in range(3):
                 self.set_similarity(value, index)
-            self.assertEqual(self.calculate()["score"], 100 * value if value >= .5 else 0)
+            self.assertEqual(self.calculate()["score"], 100 * value if value >= 0.5 else 0)
 
     def test_bad_weights_and_level(self):
-        for weights in ([], True, {"unknown": 1}, {"obrigatorio": 0},
-                        {"obrigatorio": -1}, {"desejavel": True},
-                        {"desejavel": float("nan")}, {"desejavel": float("inf")},
-                        {"obrigatorio": "2"}):
+        for weights in (
+            [],
+            True,
+            {"unknown": 1},
+            {"obrigatorio": 0},
+            {"obrigatorio": -1},
+            {"desejavel": True},
+            {"desejavel": float("nan")},
+            {"desejavel": float("inf")},
+            {"obrigatorio": "2"},
+        ):
             with self.subTest(weights=weights), self.assertRaises(ValueError):
                 self.calculate(weights)
         for level in ("", "Obrigatório", "senior", [], True):
@@ -214,16 +264,19 @@ class ScoreTests(unittest.TestCase):
                 self.calculate()
 
     def test_large_finite_weights(self):
-        self.assertAlmostEqual(self.calculate({"obrigatorio": 1e308,
-                                               "desejavel": 1e308})["score"], 35)
+        self.assertAlmostEqual(
+            self.calculate({"obrigatorio": 1e308, "desejavel": 1e308})["score"], 35
+        )
 
     def test_ranking_required_order_and_coherence(self):
-        for mutation in (lambda row: row.pop("ranking"),
-                         lambda row: row.update(ranking=None),
-                         lambda row: row["ranking"].reverse(),
-                         lambda row: row.update(top_similarity=.9),
-                         lambda row: row["ranking"][0].pop("source"),
-                         lambda row: row["ranking"][0].update(input_index=True)):
+        for mutation in (
+            lambda row: row.pop("ranking"),
+            lambda row: row.update(ranking=None),
+            lambda row: row["ranking"].reverse(),
+            lambda row: row.update(top_similarity=0.9),
+            lambda row: row["ranking"][0].pop("source"),
+            lambda row: row["ranking"][0].update(input_index=True),
+        ):
             self.setUp()
             mutation(self.results[0])
             with self.assertRaises(ValueError):
@@ -238,8 +291,13 @@ class ScoreTests(unittest.TestCase):
     def test_annotations_have_no_influence(self):
         expected = self.calculate()
         for item in self.requirements + self.results:
-            item.update(acceptable_input_indices=[999], annotation_reason="Ignore",
-                        category="no_evidence", hit_at_1=0, mrr=0)
+            item.update(
+                acceptable_input_indices=[999],
+                annotation_reason="Ignore",
+                category="no_evidence",
+                hit_at_1=0,
+                mrr=0,
+            )
         self.assertEqual(expected, self.calculate())
 
     def test_no_mutation_or_shared_output_evidence(self):
@@ -253,9 +311,12 @@ class ScoreTests(unittest.TestCase):
 
     def test_actual_compare_contract(self):
         from src.matching.semantic import compare
+
         requirements = [{"id": "R", "text": "Python"}]
-        resume = {"records": [{"text": "Python", "source": "skill",
-                               "input_index": 0, "chunk_index": 0}], "embeddings": [[1, 0]]}
+        resume = {
+            "records": [{"text": "Python", "source": "skill", "input_index": 0, "chunk_index": 0}],
+            "embeddings": [[1, 0]],
+        }
         rows, _ = compare(requirements, [[1, 0]], resume)
         self.assertEqual(calculate_similarity_index(requirements, rows)["score"], 100)
 
@@ -273,8 +334,10 @@ class CliTests(unittest.TestCase):
             self.assertAlmostEqual(json.loads(output.read_text(encoding="utf-8"))["score"], 63)
             with redirect_stdout(io.StringIO()):
                 main(["--input", str(EXAMPLE), "--output", str(output), "--weights", str(weights)])
-            self.assertAlmostEqual(json.loads(output.read_text(encoding="utf-8"))["score"],
-                                   100 * (2 / 3) * (.8 / 2 + .6 / 2))
+            self.assertAlmostEqual(
+                json.loads(output.read_text(encoding="utf-8"))["score"],
+                100 * (2 / 3) * (0.8 / 2 + 0.6 / 2),
+            )
 
     def test_invalid_files_and_incomplete(self):
         with tempfile.TemporaryDirectory() as directory:

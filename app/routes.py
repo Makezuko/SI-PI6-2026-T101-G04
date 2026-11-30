@@ -2,7 +2,7 @@ import re
 from functools import wraps
 from typing import Protocol
 
-from flask import abort, flash, g, redirect, render_template, request, session, url_for
+from flask import abort, flash, g, redirect, jsonify, render_template, request, session, url_for
 from postgrest.exceptions import APIError
 from supabase_auth.errors import AuthApiError
 
@@ -31,7 +31,15 @@ from app.repositories import (
     update_job,
     update_resume_status,
 )
-from app.requisitos import NIVEIS, STATUS_VAGA, TIPOS, build_requirements, rows_from_form
+from app.requisitos import (
+    NIVEIS,
+    MAX_TEXT,
+    STATUS_VAGA,
+    TIPOS,
+    build_requirements,
+    rows_from_form,
+)
+from src.matching.documental_rules import suggest_condition
 from app.supabase_client import create_supabase_client
 from src.data.clean import parse_resume_pdf
 from src.matching.telemetry import event, execution_id
@@ -135,6 +143,16 @@ def login_required(view):
         return view(*args, **kwargs)
 
     return wrapped
+
+
+@app.route("/requisitos/sugerir-condicao", methods=["POST"])
+@login_required
+def sugerir_condicao():
+    payload = request.get_json(silent=True) or request.form
+    text = payload.get("text")
+    if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
+        return jsonify(error="Informe um requisito válido para sugerir a condição."), 400
+    return jsonify(condition=suggest_condition(text))
 
 
 @app.route("/login", methods=["GET", "POST"])

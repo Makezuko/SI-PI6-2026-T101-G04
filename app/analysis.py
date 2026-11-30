@@ -1,4 +1,3 @@
-
 """Orquestração local da análise; modelos carregados uma vez por processo."""
 
 from functools import lru_cache

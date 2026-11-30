@@ -12,8 +12,8 @@ Explique o problema que motivou a mudança e sua relação com o projeto.
 Descreva os comandos e procedimentos utilizados para verificar a alteração.
 
 - [ ] Testes automatizados executados.
-- [ ] Ruff check executado (quando configurado).
-- [ ] Ruff format verificado (quando configurado).
+- [ ] Ruff check executado.
+- [ ] Ruff format verificado.
 
 Resultado dos testes:
 

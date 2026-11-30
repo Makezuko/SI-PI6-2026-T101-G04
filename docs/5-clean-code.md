@@ -291,3 +291,37 @@ de coordenação à implementação completa do Supabase.
 As alterações e análises desta seção estão relacionadas ao [PR #38](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/38).
 
 Elas incluem a separação das responsabilidades, os testes de e-mail inválido e senha curta, esta documentação e a ligação com [ADR-0002 — Persistência separada do fluxo de edição de perfil](../adrs/0002-persistencia.md).
+
+## 5.11 Lint e formatação com Ruff
+
+O projeto utiliza o Ruff para análise estática (lint) e padronização da formatação do código Python. A configuração está registrada em `pyproject.toml`, com a dependência fixada em `requirements-dev.txt` (`ruff==0.17.6`). A ferramenta utiliza Python 3.10 como versão-alvo, limita as linhas a 100 caracteres e exclui `models` da análise.
+
+O escopo de lint e formatação é `app/` e `src/`. As regras selecionadas são E4, E7, E9 e F. A formatação utiliza aspas duplas, indentação com espaços e finais de linha LF.
+
+### Comandos
+
+Instalar dependências de desenvolvimento:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+Executar lint:
+
+```bash
+ruff check app src
+```
+
+Aplicar formatação:
+
+```bash
+ruff format app src
+```
+
+Verificar formatação sem modificar arquivos:
+
+```bash
+ruff format --check app src
+```
+
+O workflow `.github/workflows/ruff.yml` automatiza as verificações de lint e formatação em pushes e pull requests, permitindo validar a qualidade e a padronização do código antes da integração.

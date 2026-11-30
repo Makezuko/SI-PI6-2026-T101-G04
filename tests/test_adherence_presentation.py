@@ -1,5 +1,9 @@
+import os
 import unittest
 from copy import deepcopy
+
+os.environ.setdefault('FLASK_SECRET_KEY', 'test-only-secret-not-for-deployment')
+
 from app.presentation import candidate_text
 from scripts.verificar_apresentacao_aderencia import render_fixture
 

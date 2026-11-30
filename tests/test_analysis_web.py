@@ -44,12 +44,32 @@ class AnalysisWebTests(unittest.TestCase):
         self.models = patch('app.analysis.load_models', return_value=(self.predictor, FakeEmbedder()))
         self.models.start()
         self.addCleanup(self.models.stop)
-        adapter = SimpleNamespace(generate=lambda payload: json.dumps(dict(
-            estado='sustentado',
-            evidence_ids=[item['id'] for item in payload['evidencias'][:1]],
-            justificativa='Dublê de teste para o fluxo contextual.',
-            limitacoes=[],
-            base='evidencia')))
+        def generate_contextual(payload):
+            requirement = payload.get('requisito', '').casefold()
+            evidences = payload.get('evidencias', [])
+            matching = [
+                item for item in evidences
+                if requirement and requirement in item.get('text', '').casefold()
+            ]
+            if matching:
+                verdict = dict(
+                    estado='sustentado',
+                    evidence_ids=[item['id'] for item in matching[:1]],
+                    justificativa='Evidência direta apresentada no currículo.',
+                    limitacoes=[],
+                    base='evidencia',
+                )
+            else:
+                verdict = dict(
+                    estado='indeterminado',
+                    evidence_ids=[],
+                    justificativa='Evidência insuficiente para decidir.',
+                    limitacoes=['Revisão humana necessária.'],
+                    base='ambiguidade' if evidences else 'ausencia',
+                )
+            return json.dumps(verdict)
+
+        adapter = SimpleNamespace(generate=generate_contextual)
         self.context = patch.dict(os.environ, {
             'CONTEXTUAL_EVALUATOR': 'experimental',
             'CONTEXTUAL_MODEL_REVISION': 'test',
@@ -117,15 +137,20 @@ class AnalysisWebTests(unittest.TestCase):
             self.assertFalse(self.db.get('analyses', []))
 
     def test_existing_post_contextual_save_read_screen_and_correlated_trace(self):
+        from app.analysis import configuration, fingerprint
+
         self.prepare()
         self.upload()
         legacy = copy.deepcopy(self.db['analyses'][0])
+        legacy['config_hash'] = fingerprint(dict(configuration(), pipeline_version='web-1'))
+        legacy['result'].pop('contextual_configuration')
+        legacy['result'].pop('contextual_formula_version')
+        self.db['analyses'][0] = legacy
         adapter = SimpleNamespace(generate=lambda payload: json.dumps(dict(
             estado='sustentado', evidence_ids=[payload['evidencias'][0]['id']],
             justificativa='Dublê de integração.', limitacoes=[], base='evidencia')))
         with patch.dict(os.environ, {'CONTEXTUAL_EVALUATOR': 'experimental'}), patch(
-                'app.analysis.load_contextual_model', return_value=adapter), patch(
-                'app.analysis.evaluate_requirements', side_effect=AssertionError('Fallback legado proibido')):
+            'app.analysis.load_contextual_model', return_value=adapter):
             stale = self.client.get('/vagas/1/candidato/1').data.decode()
             self.assertIn('Desatualizada', stale)
             self.assertNotIn('Avaliação por regras legadas', stale)
@@ -163,6 +188,8 @@ class AnalysisWebTests(unittest.TestCase):
             from test_web_filters import FakeClient
             client = FakeClient(self.db); client.uid = 'u1'
             job, resume = get_job(client, '1'), get_resume(client, '1', '1')
+            self.db['analyses'][0]['result'].pop('contextual_configuration')
+            self.db['analyses'][0]['result'].pop('contextual_formula_version')
             self.db['analyses'][0].update(versions(job, resume))
             page = self.client.get('/vagas/1/candidato/1').data.decode()
             self.assertIn('Desatualizada', page)
@@ -214,7 +241,7 @@ class AnalysisWebTests(unittest.TestCase):
         page = self.client.get('/vagas/1/candidato/1').data.decode()
         self.assertIn('100.00%', page)
         self.assertNotIn('Similaridade: Indisponível', page)
-        self.assertIn('evidência literal suficiente para python', page)
+        self.assertIn('<blockquote>“Python”</blockquote>', page)
         self.assertNotIn('Alta aderência', page)
 
     def test_requirement_overview_precedes_evidence_cards(self):
@@ -223,7 +250,7 @@ class AnalysisWebTests(unittest.TestCase):
         page = self.client.get('/vagas/1/candidato/1').data.decode()
         self.assertIn('Resumo dos requisitos', page)
         self.assertIn('class="candidate-overview-status is-met">Atendido</span>', page)
-        self.assertIn('evidência literal suficiente para python', page)
+        self.assertIn('<blockquote>“Python”</blockquote>', page)
         self.assertLess(page.index('candidate-requirement-overview'), page.index('candidate-requirements-disclosure'))
         self.assertIn('<details class="candidate-requirements-disclosure">', page)
         self.assertLess(page.index('candidate-requirements-disclosure'), page.index('candidate-requirement-card'))
@@ -358,7 +385,7 @@ class AnalysisWebTests(unittest.TestCase):
         self.assertNotIn('0.00%', page)
         self.assertNotIn('100.00%', page)
         listing = self.client.get('/vagas/1').data.decode()
-        self.assertIn('class="rank-num">—', listing)
+        self.assertRegex(listing, r'<div class="rank-num">\s*—\s*</div>')
         self.assertIn('data-score=""', listing)
 
     def test_conditions_are_reviewed_saved_and_invalidate_analysis(self):
@@ -465,6 +492,11 @@ class AnalysisWebTests(unittest.TestCase):
         self.db['analyses'][1]['result']['score'] = 70.99
         self.db['analyses'][1]['result']['undecided'] = False
         self.db['analyses'][1]['result']['details'][0]['estado'] = 'nao_identificado'
+        self.db['analyses'][1]['result']['details'][0]['diagnostic']['contextual'].update(
+            estado='nao_sustentado_pelas_evidencias',
+            evidence_ids=[],
+            base='ausencia',
+        )
         self.db['analyses'][1]['result']['counts'] = {'atendido': 0, 'nao_identificado': 1, 'revisao_necessaria': 0}
         self.db['analyses'].pop()
         page = self.client.get('/vagas/1').data.decode()

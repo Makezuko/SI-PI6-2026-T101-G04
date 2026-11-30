@@ -9,12 +9,7 @@ from pathlib import Path
 from threading import RLock
 
 from app.requisitos import parse_requirements
-from src.matching.adherence import (
-    FORMULA_VERSION,
-    DEFAULT_WEIGHTS,
-    STATES,
-    evaluate_requirements,
-)
+from src.matching.adherence import FORMULA_VERSION, DEFAULT_WEIGHTS, STATES
 from src.matching.facade import PipelineExecutionError, TalentMatchPipelineFacade
 from src.matching.llm_justification import generate_llm_justification, is_justification_available
 from src.matching.telemetry import event
@@ -53,7 +48,7 @@ def process_configuration():
 def versions(job, resume, config=None):
     requirements = parse_requirements(job['requirements_data'])
     return {
-        'requirements_hash': fingerprint([{k: v for k, v in item.items() if k != 'condition'} for item in requirements['items']]),
+        'requirements_hash': fingerprint(requirements['items']),
         'text_hash': fingerprint(resume['raw_text']),
         'config_hash': fingerprint(configuration() if config is None else config),
     }
@@ -85,12 +80,19 @@ def load_models(ner_path, embedding_model):
 def analyze(job, resume):
     requirements = confirmed_requirements(job)
     config = configuration()
+    if (
+        not isinstance(config, dict)
+        or not isinstance(config.get("contextual"), dict)
+        or not {"ner_model", "embedding_model"}.issubset(config)
+        or not isinstance(config["contextual"].get("enabled"), bool)
+    ):
+        raise AnalysisError("Configuração contextual e dos modelos está incompleta.")
+
     facade = TalentMatchPipelineFacade(
         models_loader=load_models,
         contextual_loader=load_contextual_model,
         justification_generator=generate_llm_justification,
         lock=MODEL_LOCK,
-        documental_evaluator=evaluate_requirements,
     )
     try:
         result = facade.analyze_resume(

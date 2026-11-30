@@ -373,6 +373,9 @@
           <div class="score-pct {{ 'score-pending' if c.score is none else '' }}">
             {{ '%.2f%%'|format(c.score) if c.score is not none else 'Avaliação pendente' }}
           </div>
+          {% if c.analysis_state == 'Desatualizada' %}
+          <div class="field-hint candidate-analysis-stale">Análise: Desatualizada</div>
+          {% endif %}
           {% if c.score is not none %}
           <div class="score-meaning">{{ score_label[score_level] }}</div>
           {% endif %}

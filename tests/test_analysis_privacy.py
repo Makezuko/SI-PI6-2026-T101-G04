@@ -1,4 +1,5 @@
 import os
+import json
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
@@ -17,7 +18,30 @@ def entity(text, value, label='NAME'):
     return dict(text=value, label=label, start=start, end=start + len(value))
 
 
+class _IndeterminateAdapter:
+    def generate(self, payload):
+        evidence = payload.get('evidencias', [])
+        return json.dumps({
+            'estado': 'indeterminado',
+            'evidence_ids': [],
+            'justificativa': 'Evidência insuficiente para decidir.',
+            'limitacoes': ['Revisão humana necessária.'],
+            'base': 'ambiguidade' if evidence else 'ausencia',
+        })
+
+
 class PrivacyTests(unittest.TestCase):
+    def setUp(self):
+        contextual = patch.dict(os.environ, {
+            'CONTEXTUAL_EVALUATOR': 'experimental',
+            'CONTEXTUAL_MODEL_REVISION': 'test',
+        })
+        contextual.start()
+        self.addCleanup(contextual.stop)
+        model = patch('app.analysis.load_contextual_model', return_value=_IndeterminateAdapter())
+        model.start()
+        self.addCleanup(model.stop)
+
     def test_partial_predictions_do_not_corrupt_words_or_expand(self):
         text = 'ajudando planejamento analítica Proatividade governança atendimento'
         fragments = [entity(text, 'an'), entity(text, 'Pro'), entity(text, 'govern')]

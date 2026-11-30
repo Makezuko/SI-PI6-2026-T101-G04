@@ -13,6 +13,8 @@ reaproveitado, para que comparações futuras com currículos possam referenciá
 import json
 import re
 
+from src.matching.documental_rules import condition_from_form, validate_condition
+
 TIPOS = {'tecnico': 'Técnico', 'comportamental': 'Comportamental'}
 NIVEIS = {'obrigatorio': 'Obrigatório', 'desejavel': 'Desejável'}
 STATUS_VAGA = ('Aberta', 'Encerrada')
@@ -103,6 +105,13 @@ def parse_requirements(raw):
             'tipo': entry.get('tipo') if entry.get('tipo') in TIPOS else None,
             'nivel': entry.get('nivel') if entry.get('nivel') in NIVEIS else 'obrigatorio',
         }
+        if entry.get('condition') is not None:
+            try:
+                condition = validate_condition(entry['condition'])
+            except ValueError:
+                condition = None
+            if condition is not None:
+                item['condition'] = condition
         items.append(item)
     stored_next = data.get('proximo_id')
     _assign_ids(items, next_id=stored_next)
@@ -113,11 +122,23 @@ def parse_requirements(raw):
 def rows_from_form(form):
     """Lê as linhas do formulário (campos repetidos e alinhados por posição)."""
     columns = [form.getlist(name) for name in ('req_id', 'req_text', 'req_tipo', 'req_nivel')]
+    has_condition_fields = any(
+        name in form for name in ('req_condition_mode', 'req_condition_terms')
+    )
+    if has_condition_fields:
+        if not all(name in form for name in ('req_condition_mode', 'req_condition_terms')):
+            raise ValueError('Campos de condição incompletos. Recarregue o formulário.')
+        columns.extend(
+            form.getlist(name) for name in ('req_condition_mode', 'req_condition_terms')
+        )
     if len({len(column) for column in columns}) != 1:
         raise ValueError('Formulário de requisitos inválido. Recarregue a página e tente de novo.')
     rows = []
-    for index, (identifier, text, tipo, nivel) in enumerate(zip(*columns)):
+    for values in zip(*columns):
+        identifier, text, tipo, nivel = values[:4]
         row = {'id': identifier.strip(), 'text': text, 'tipo': tipo, 'nivel': nivel}
+        if has_condition_fields:
+            row['condition_mode'], row['condition_terms'] = values[4:]
         rows.append(row)
     return rows
 
@@ -146,6 +167,9 @@ def build_requirements(rows, known_ids=(), next_id=None):
             continue
         seen.add(key)
         item = {'id': row.get('id'), 'text': text, 'tipo': tipo, 'nivel': nivel}
+        mode = row.get('condition_mode')
+        if mode and mode != 'auto':
+            item['condition'] = condition_from_form(mode, row.get('condition_terms', ''))
         items.append(item)
     if len(items) > MAX_ITEMS:
         raise ValueError(f'Use no máximo {MAX_ITEMS} requisitos por vaga.')

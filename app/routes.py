@@ -25,7 +25,15 @@ from app.repositories import (
     update_job,
     update_resume_status,
 )
-from app.requisitos import NIVEIS, STATUS_VAGA, TIPOS, build_requirements, rows_from_form
+from app.requisitos import (
+    NIVEIS,
+    MAX_TEXT,
+    STATUS_VAGA,
+    TIPOS,
+    build_requirements,
+    rows_from_form,
+)
+from src.matching.documental_rules import suggest_condition
 from app.supabase_client import create_supabase_client
 from src.data.clean import parse_resume_pdf
 from src.matching.telemetry import event, execution_id
@@ -117,6 +125,16 @@ def login_required(view):
             abort(503, description='Não foi possível acessar seu perfil. Confira a migração do banco.')
         return view(*args, **kwargs)
     return wrapped
+
+
+@app.route('/requisitos/sugerir-condicao', methods=['POST'])
+@login_required
+def sugerir_condicao():
+    payload = request.get_json(silent=True) or request.form
+    text = payload.get('text')
+    if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
+        return jsonify(error='Informe um requisito válido para sugerir a condição.'), 400
+    return jsonify(condition=suggest_condition(text))
 
 
 @app.route('/login', methods=['GET', 'POST'])

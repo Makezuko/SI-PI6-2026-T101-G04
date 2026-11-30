@@ -87,28 +87,17 @@ class DocumentalRulesTests(unittest.TestCase):
                 self.assertNotIn('Bacharelado', entry['text'])
                 self.assertNotIn('Pandas e NumPy', entry['text'])
 
-    def test_web_pipeline_passes_all_entries_beyond_wrong_semantic_candidate(self):
-        from types import SimpleNamespace
-        from unittest.mock import patch
-        from app.analysis import analyze
+    def test_documental_evaluator_checks_all_entries_beyond_wrong_semantic_candidate(self):
         diagnostic = synthetic_diagnostic()
-        raw = (Path(__file__).parent / 'fixtures/documental_resume.txt').read_text(encoding='utf-8')
         requirements = diagnostic['requirements_received']
-        name = 'Pessoa Sintética'
-        predictor = SimpleNamespace(predict=lambda **kw: {'entities': [dict(
-            label='NAME', text=name, start=0, end=len(name))]})
-        class Embedder:
-            def encode(self, inputs):
-                return dict(records=[dict(entry, input_index=i, chunk_index=0) for i, entry in enumerate(inputs)],
-                            embeddings=[[1., 0.] for _ in inputs])
         rankings = [dict(id=req['id'], top_similarity=.99, ranking=[dict(
             text='SQL', source='skill', similarity=.99, input_index=0, chunk_index=0)]) for req in requirements]
-        with patch('app.analysis.load_models', return_value=(predictor, Embedder())), \
-                patch('src.matching.semantic.compare', return_value=(rankings, None)):
-            result = analyze(dict(requirements_data=dict(items=requirements)), dict(raw_text=raw))['result']
+        entries = diagnostic['extracted_entries']
+        decisions = evaluate_requirements(requirements, rankings, entries)
+        result = calculate_adherence(requirements, decisions)
         self.assertEqual([d['estado'] for d in result['details']], ['atendido'] * 7 + ['revisao_necessaria'] * 2)
-        self.assertNotIn('Pessoa Sintética', str(result))
-        self.assertEqual(result['extraction_diagnostic']['requirements_received'], [req['id'] for req in requirements])
+        self.assertNotIn('Pessoa Sintética', str(decisions))
+        self.assertTrue(all(d['diagnostic']['total_entries'] == len(entries) for d in decisions))
 
     def test_semantic_chunk_metadata_keeps_negative_context(self):
         requirement = [dict(id='R1', text='Python', tipo='tecnico')]

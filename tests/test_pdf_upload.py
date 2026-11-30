@@ -29,7 +29,7 @@ def make_sample_pdf(lines: list[str]) -> bytes:
 
     text_commands = ["BT", "/F1 12 Tf", "20 560 Td", "14 TL"]
     for i, line in enumerate(lines):
-        escaped = line.replace('\\', '\\\\').replace('(', '\\(').replace(')', '\\)')
+        escaped = line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
         if i == 0:
             text_commands.append(f"({escaped}) Tj")
         else:

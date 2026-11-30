@@ -139,17 +139,13 @@ def rows_from_form(form):
     count = max((len(column) for column in columns), default=0)
 
     if any(len(column) != count for column in columns):
-        raise ValueError(
-            "Formulário de requisitos inválido. Recarregue a página e tente de novo."
-        )
+        raise ValueError("Formulário de requisitos inválido. Recarregue a página e tente de novo.")
 
     has_mode = "req_condition_mode" in form
     has_terms = "req_condition_terms" in form
 
     if has_mode != has_terms:
-        raise ValueError(
-            "Formulário de condições inválido. Recarregue a página e tente de novo."
-        )
+        raise ValueError("Formulário de condições inválido. Recarregue a página e tente de novo.")
 
     if has_mode:
         condition_columns = [
@@ -176,6 +172,7 @@ def rows_from_form(form):
         rows.append(row)
 
     return rows
+
 
 def build_requirements(rows, known_ids=(), next_id=None):
     """Valida as linhas e monta a estrutura a gravar.

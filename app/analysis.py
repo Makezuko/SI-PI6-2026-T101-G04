@@ -1,3 +1,5 @@
+from src.matching.adherence import evaluate_requirements as evaluate_requirements
+
 """Orquestração local da análise; modelos carregados uma vez por processo."""
 
 from functools import lru_cache

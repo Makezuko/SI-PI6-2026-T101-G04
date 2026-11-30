@@ -1,4 +1,5 @@
 """Testes de OCP e LSP para as estratégias de aderência documental em src/matching/."""
+
 import copy
 import math
 import unittest
@@ -29,12 +30,8 @@ class CustomCeilingAdherenceStrategy:
     def version(self) -> str:
         return "3.1-custom-ceiling"
 
-    def compute(
-        self, details: list[dict], scale: float
-    ) -> tuple[float, float, list[float]]:
-        score, maximum_score, contributions = WeightedConfirmedAdherence().compute(
-            details, scale
-        )
+    def compute(self, details: list[dict], scale: float) -> tuple[float, float, list[float]]:
+        score, maximum_score, contributions = WeightedConfirmedAdherence().compute(details, scale)
         if score > 80.0:
             factor = 80.0 / score
             contributions = [c * factor for c in contributions]

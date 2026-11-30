@@ -1,4 +1,5 @@
 """Testes unitários dos padrões GoF (Strategy, Factory Method e Facade)."""
+
 import json
 import os
 import unittest
@@ -82,17 +83,20 @@ class FactoryMethodTests(unittest.TestCase):
             def create_adapter(self, model_path: str, runtime_path: str = ""):
                 return (sentinel, model_path, runtime_path)
 
-        with patch.dict(
-            os.environ,
-            {
-                "CONTEXTUAL_BACKEND": "llama_cpp",
-                "CONTEXTUAL_MODEL_PATH": "modelos/qwen.gguf",
-                "CONTEXTUAL_RUNTIME_PATH": "bin/llama-cli",
-            },
-        ), patch(
-            "src.matching.factory.get_contextual_adapter_factory",
-            return_value=_StubFactory(),
-        ) as getter:
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "CONTEXTUAL_BACKEND": "llama_cpp",
+                    "CONTEXTUAL_MODEL_PATH": "modelos/qwen.gguf",
+                    "CONTEXTUAL_RUNTIME_PATH": "bin/llama-cli",
+                },
+            ),
+            patch(
+                "src.matching.factory.get_contextual_adapter_factory",
+                return_value=_StubFactory(),
+            ) as getter,
+        ):
             created = create_adapter()
 
         getter.assert_called_once_with("llama_cpp")

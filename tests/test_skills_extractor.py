@@ -15,10 +15,7 @@ from src.nlp.skills_extractor import (
 )
 
 
-class SkillsExtractorTests(
-    unittest.TestCase
-):
-
+class SkillsExtractorTests(unittest.TestCase):
     def test_explicit_skills_section(self):
         """
         Deve extrair uma seção de Skills e parar em Experience.
@@ -90,9 +87,7 @@ Databases: PostgreSQL, MySQL
 Tools: Git, Docker
 """
 
-        skills = split_skill_block(
-            block
-        )
+        skills = split_skill_block(block)
 
         self.assertIn(
             "Python",
@@ -136,9 +131,7 @@ Python, FastAPI
         ner_entities = [
             {
                 "label": "SKILLS",
-                "text": (
-                    "Python, PostgreSQL"
-                ),
+                "text": ("Python, PostgreSQL"),
                 "confidence": 0.85,
                 "start": 8,
                 "end": 26,
@@ -159,12 +152,7 @@ Python, FastAPI
             ],
         )
 
-        python_details = next(
-            item
-            for item
-            in result["skill_details"]
-            if item["skill"] == "Python"
-        )
+        python_details = next(item for item in result["skill_details"] if item["skill"] == "Python")
 
         self.assertIn(
             "section",
@@ -180,13 +168,9 @@ Python, FastAPI
         """
         Deve reconhecer marcadores com problema de codificação.
         """
-        block = (
-            "Python â€¢ React â€¢ SQL"
-        )
+        block = "Python â€¢ React â€¢ SQL"
 
-        skills = split_skill_block(
-            block
-        )
+        skills = split_skill_block(block)
 
         self.assertEqual(
             skills,
@@ -209,9 +193,7 @@ Education
 Bachelor of Science
 """
 
-        sections = find_skill_sections(
-            resume
-        )
+        sections = find_skill_sections(resume)
 
         result = extract_skills(
             text=resume,
@@ -227,7 +209,6 @@ Bachelor of Science
             result["skills"],
             [],
         )
-
 
     def test_rejects_invalid_ner_fragments(self):
         """Deve rejeitar fragmentos incorretos produzidos pelo NER."""
@@ -267,12 +248,9 @@ Bachelor of Science
             ),
             ner_entities=[],
         )
-        python_detail = next(
-            item for item in result["skill_details"] if item["skill"] == "Python"
-        )
+        python_detail = next(item for item in result["skill_details"] if item["skill"] == "Python")
         self.assertIn("Programming Languages: Python, Java", python_detail["evidence"])
         self.assertIn("Programming Languages", python_detail["categories"])
-
 
     def test_experience_is_split_into_responsibilities(self):
         """Deve separar responsabilidades e preservar o cabeçalho."""

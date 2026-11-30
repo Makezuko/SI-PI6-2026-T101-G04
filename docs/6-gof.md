@@ -7,8 +7,8 @@ Este documento apresenta os três padrões de projeto do catálogo [Refactoring 
 ## 6.1 Strategy (Comportamental)
 
 - **Nome e categoria:** [*Strategy*](https://refactoring.guru/pt-br/design-patterns/strategy) — Padrão Comportamental.
-- **Problema concreto:** Em [src/matching/adherence.py](../src/matching/adherence.py), `calculate_adherence()` aplicava uma fórmula fixa de pontuação documental (`FORMULA_VERSION = "3.1-experimental"`). Variar a política de cálculo — por exemplo, limitar a pontuação quando um requisito obrigatório tem estado `nao_identificado` ou atribuir peso parcial provisório a itens em `revisao_necessaria` — exigiria editar diretamente a função central com condicionais (`if/elif`), aumentando o risco de regressão.
-- **Solução aplicada:** A lógica de pontuação foi extraída para o contrato `AdherenceScoreStrategy` em [src/matching/aggregators.py](../src/matching/aggregators.py), com três implementações intercambiáveis recebidas pelo parâmetro opcional `strategy` em `calculate_adherence()` e encaminhadas também por `evaluate_batch()` em [src/matching/contextual.py](../src/matching/contextual.py). No fluxo atual do MVP, `WeightedConfirmedAdherence` (`3.1-experimental`) é a estratégia padrão efetivamente utilizada; `StrictMandatoryAdherence` e `ProvisionalWeightedAdherence` representam alternativas de extensão prontas para uso sem modificar a lógica central.
+- **Problema concreto:** A fórmula de aderência documental em [src/matching/adherence.py](../src/matching/adherence.py) ainda está em **versão experimental (`FORMULA_VERSION = "3.1-experimental"`)** e a equipe precisa **comparar políticas alternativas de pontuação** — por exemplo, limitar a pontuação quando um requisito obrigatório tem estado `nao_identificado` ou atribuir peso parcial provisório a itens em `revisao_necessaria` — sem quebrar o cálculo validado nem espalhar condicionais (`if/elif`) dentro de `calculate_adherence()`.
+- **Solução aplicada:** A lógica de pontuação foi extraída para o contrato `AdherenceScoreStrategy` em [src/matching/aggregators.py](../src/matching/aggregators.py), com três implementações intercambiáveis recebidas pelo parâmetro opcional `strategy` em `calculate_adherence()` e encaminhadas também por `evaluate_batch()` em [src/matching/contextual.py](../src/matching/contextual.py). No fluxo atual de produção (MVP), `WeightedConfirmedAdherence` (`3.1-experimental`) é a estratégia padrão efetivamente utilizada; já as estratégias alternativas (`StrictMandatoryAdherence`, `ProvisionalWeightedAdherence` e a estratégia customizada `CustomCeilingAdherenceStrategy`) são exercitadas e comparadas nos testes automatizados em [tests/test_solid_matching.py](../tests/test_solid_matching.py) (`test_ocp_extends_adherence_without_modifying_adherence_module` e `test_lsp_contract_for_all_adherence_strategies`) e em [tests/test_gof_patterns.py](../tests/test_gof_patterns.py) (`test_facade_forwards_alternative_adherence_strategy_to_contextual_batch`).
 
 ```python
 # src/matching/aggregators.py
@@ -35,6 +35,9 @@ def calculate_adherence(requirements, decisions, weights=None, strategy=None):
 > **Links permanentes:**
 > - [src/matching/aggregators.py (L8-L35)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/aggregators.py#L8-L35)
 > - [src/matching/adherence.py (L13-L64)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/adherence.py#L13-L64)
+> - [tests/test_solid_matching.py (L76-L102)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/b8998354800588fdeb92a75f0201933214126263/tests/test_solid_matching.py#L76-L102) *(exercita `StrictMandatoryAdherence`, `ProvisionalWeightedAdherence` e estratégia customizada)*
+> - [tests/test_solid_matching.py (L108-L142)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/b8998354800588fdeb92a75f0201933214126263/tests/test_solid_matching.py#L108-L142) *(testes de contrato sobre todas as estratégias)*
+> - [tests/test_gof_patterns.py (L173-L187)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/b8998354800588fdeb92a75f0201933214126263/tests/test_gof_patterns.py#L173-L187) *(exercita `ProvisionalWeightedAdherence` pelo fluxo completo via fachada)*
 
 ### Diagrama de classes (Mermaid)
 
@@ -73,8 +76,8 @@ classDiagram
     note for AdherenceScoreStrategy "Contexto: calculate_adherence() em src/matching/adherence.py recebe a estratégia (padrão WeightedConfirmedAdherence) e chama compute()"
 ```
 
-- **Benefício:** Novas políticas de aderência entram como classes isoladas sem alterar `calculate_adherence()`, preservando o contrato padrão `3.1-experimental` e os testes de regressão.
-- **Custo:** Aumenta o número de classes no pacote `src/matching/` e acrescenta um nível de indireção ao localizar a regra de cálculo.
+- **Benefício:** Permite comparar e validar novas políticas de aderência como classes isoladas sem alterar `calculate_adherence()`, preservando o contrato padrão `3.1-experimental` e os testes de regressão.
+- **Custo:** Em produção (aplicação web/MVP), **apenas a estratégia padrão (`WeightedConfirmedAdherence`) é executada hoje** — `app/analysis.py` não expõe seletor de política para o recrutador, de modo que `StrictMandatoryAdherence` e `ProvisionalWeightedAdherence` são exercitadas somente nos testes automatizados e estudos comparativos. Isso adiciona classes e um nível extra de indireção em `src/matching/` cujo retorno prático completo depende de futuras comparações ou configuração em produção.
 
 ---
 

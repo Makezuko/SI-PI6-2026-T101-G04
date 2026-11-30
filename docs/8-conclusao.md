@@ -1,0 +1,111 @@
+# 8. Conclusão
+
+## 8.1 Considerações finais
+
+O desenvolvimento do TalentMatch AI teve como objetivo apoiar o processo de recrutamento e seleção por meio da análise de currículos e da identificação de compatibilidade entre candidatos e requisitos de vagas. O sistema já possuía funcionalidades de gerenciamento de vagas, currículos e processamento de linguagem natural antes do início das atividades da disciplina de Arquitetura de Software.
+
+Durante a disciplina, o trabalho concentrou-se na análise da arquitetura existente e na implementação de melhorias que favorecessem a manutenibilidade, a organização dos componentes, a extensibilidade e a qualidade do software, sem exigir uma reestruturação completa da aplicação.
+
+## 8.2 Resultados alcançados
+
+A análise arquitetural identificou o sistema como uma aplicação monolítica modular desenvolvida em Flask, com responsabilidades distribuídas entre aplicação web, processamento, persistência e testes.
+
+A partir dessa análise, foram realizadas melhorias e documentadas decisões relacionadas à evolução da arquitetura, incluindo:
+
+- Separação de responsabilidades por meio de refatorações pontuais;
+- Aplicação de princípios SOLID em componentes identificados;
+- Implementação de padrões de projeto GoF em etapas do processamento de currículos;
+- Criação e manutenção de testes automatizados para verificar comportamentos e contratos;
+- Documentação das decisões arquiteturais por meio de ADRs;
+- Elaboração de diagramas arquiteturais e de sequência;
+- Análise e documentação de atributos de qualidade, considerando segurança, manutenibilidade e desempenho;
+- Implementação e documentação de mecanismos de observabilidade, incluindo rastreamento de execuções e eventos técnicos;
+- Configuração de ferramentas de análise estática e padronização de código;
+- Organização da documentação técnica e dos procedimentos de execução do projeto.
+
+As melhorias realizadas contribuíram para tornar partes do sistema mais organizadas, testáveis e extensíveis, permitindo que novas funcionalidades e alterações sejam incorporadas de maneira mais controlada.
+
+## 8.3 Contribuições arquiteturais
+
+A aplicação dos princípios SOLID e dos padrões GoF permitiu identificar e tratar pontos de acoplamento presentes no sistema.
+
+A extração da função `format_display_date()` contribuiu para a centralização de uma responsabilidade compartilhada, evitando duplicação de lógica de formatação e possibilitando a validação de seu comportamento por testes automatizados.
+
+A aplicação dos princípios Interface Segregation Principle (ISP) e Dependency Inversion Principle (DIP) contribuiu para a avaliação e melhoria das dependências entre componentes, buscando contratos mais específicos e menor acoplamento às implementações concretas.
+
+O padrão Strategy no cálculo de aderência documental possibilitou a utilização de diferentes estratégias de pontuação por meio de um contrato comum. Essa abordagem favorece a extensão das regras de cálculo sem exigir alterações diretas na função central.
+
+O padrão Factory Method foi aplicado à criação dos adaptadores de avaliação contextual, reduzindo o acoplamento entre o fluxo de processamento e os backends de inferência.
+
+O padrão Facade foi utilizado para centralizar a orquestração do pipeline de análise de currículos, reunindo etapas de extração, anonimização, processamento semântico, avaliação contextual e geração de justificativas.
+
+Além das refatorações, foram elaborados diagramas arquiteturais, incluindo representações C4, diagramas de sequência e diagramas relacionados aos padrões de projeto utilizados, permitindo visualizar a organização do sistema e as interações entre seus componentes.
+
+A configuração de ferramentas de análise estática e a implementação de observabilidade também contribuíram para a padronização, identificação de problemas e rastreabilidade das execuções.
+
+Essas mudanças demonstram como princípios e padrões arquiteturais podem ser aplicados a problemas concretos do sistema, contribuindo para sua evolução incremental.
+
+### Rastreabilidade das contribuições
+
+- **SRP:** refatoração de `format_display_date()` e seus testes no [PR #23](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/23).
+- **SOLID:** OCP/LSP no [PR #33](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/33) e ISP/DIP no [PR #38](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/38); as evidências e os snippets estão em [docs/4-solid.md](4-solid.md).
+- **GoF:** Strategy, Factory Method e Facade no [PR #34](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/34), detalhados em [docs/6-gof.md](6-gof.md).
+- **Diagramas arquiteturais:** C4, sequência e padrões GoF no [PR #41](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/41).
+- **Ruff:** configuração de lint e formatação no [PR #42](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/42).
+- **Documentação transversal e conclusão:** observabilidade e documentação final neste [PR #43](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/43).
+
+## 8.4 Qualidade e validação
+
+Os testes automatizados foram utilizados para verificar comportamentos específicos das refatorações, regras de cálculo, contratos entre estratégias e etapas do processamento contextual.
+
+As suítes documentadas apresentam resultados positivos para testes específicos de SOLID, aderência e processamento contextual. Durante a execução adicional de testes de integração da aplicação web, entretanto, foram identificadas falhas e erros que ainda precisam ser investigados.
+
+Assim, embora existam evidências de validação de componentes específicos, a aprovação integral da suíte de testes e a validação de todos os atributos de qualidade ainda não podem ser consideradas concluídas.
+
+A configuração de ferramentas de análise estática também contribuiu para identificar inconsistências e padronizar aspectos do código. Entretanto, a utilização dessas ferramentas não substitui a validação funcional, os testes de integração e a avaliação dos requisitos de qualidade.
+
+A documentação das decisões arquiteturais permitiu registrar justificativas, alternativas consideradas, consequências e limitações, contribuindo para a rastreabilidade das mudanças realizadas.
+
+## 8.5 Limitações, dificuldades e aprendizados
+
+Durante a evolução do projeto, foram identificadas dificuldades relacionadas à integração entre componentes preexistentes, à manutenção dos contratos utilizados pela aplicação e à validação de funcionalidades que dependem de modelos, configurações e serviços externos.
+
+A execução de testes de integração evidenciou que alterações localizadas podem afetar outros componentes do sistema, reforçando a importância da validação contínua e da análise de dependências antes da incorporação de mudanças.
+
+Também foi observado que a documentação arquitetural precisa acompanhar a implementação para permanecer útil como referência para desenvolvedores. A elaboração e revisão de ADRs, diagramas e documentação técnica exigiram análise do comportamento real do sistema, e não apenas de sua estrutura planejada.
+
+Como aprendizado, o trabalho reforçou a importância de combinar refatorações incrementais, testes automatizados, revisão de código e documentação. A aplicação isolada de um princípio ou padrão não garante, por si só, a qualidade do sistema; seus benefícios dependem de sua adequação ao contexto e da validação das mudanças realizadas.
+
+## 8.6 O que faríamos diferente
+
+Em uma nova execução do projeto, algumas práticas poderiam ser adotadas desde o início para reduzir dificuldades de integração e melhorar a validação das entregas:
+
+- Estabelecer uma estratégia de testes de integração desde o início das atividades, executando a suíte completa antes e após cada mudança relevante;
+- Definir contratos e responsabilidades entre componentes antes de realizar refatorações que afetem interfaces compartilhadas;
+- Integrar as contribuições individuais com maior frequência, reduzindo o acúmulo de alterações e facilitando a identificação de conflitos;
+- Priorizar a implementação e validação das melhorias arquiteturais antes de concentrar esforços na documentação final;
+- Manter os diagramas, ADRs e documentação técnica sincronizados com o código ao longo do desenvolvimento;
+- Automatizar verificações de qualidade e testes no fluxo de contribuição, facilitando a identificação de problemas antes da integração;
+- Planejar melhor o tempo destinado à validação final, incluindo testes funcionais, integração e revisão da documentação.
+
+Essas medidas poderiam tornar o processo de desenvolvimento mais previsível, facilitar a colaboração entre os integrantes e reduzir o risco de pendências de validação ao final do projeto.
+
+## 8.7 Conclusão
+
+O trabalho realizado demonstrou a importância da análise arquitetural e da aplicação gradual de boas práticas de engenharia de software em um sistema existente.
+
+As refatorações, os princípios SOLID, os padrões de projeto, os testes automatizados, as ferramentas de qualidade e a documentação arquitetural contribuíram para melhorar a organização e a capacidade de evolução do TalentMatch AI, mantendo as funcionalidades previamente desenvolvidas.
+
+A abordagem incremental adotada permitiu realizar melhorias sem exigir uma reestruturação completa do sistema, evidenciando que decisões arquiteturais fundamentadas, acompanhadas de testes e documentação, são essenciais para a manutenção e evolução contínua de aplicações de software.
+
+Dessa forma, o projeto alcançou avanços na organização arquitetural e na qualidade de seus componentes, mantendo como objetivo futuro a validação mais abrangente dos requisitos de qualidade e a evolução de sua estrutura conforme novas necessidades sejam identificadas.
+
+## 8.8 Referências
+
+- ABREU, Douglas Henrique Siqueira. *Estilos Arquiteturais de Software: guia de consulta*. 2026.
+
+- MARTIN, Robert C. *Clean Code: A Handbook of Agile Software Craftsmanship*. Pearson, 2008. Disponível em: https://www.pearson.com/en-us/subject-catalog/p/clean-code-a-handbook-of-agile-software-craftsmanship/P200000009044/9780136083252.
+
+- REFACTORING.GURU. *Design Patterns*. s.d. Disponível em: https://refactoring.guru/design-patterns.
+
+- SHVETS, Alexander. *Dive Into Design Patterns*. 2018. Disponível em: https://refactoring.guru/design-patterns/book.

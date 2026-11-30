@@ -30,11 +30,15 @@ def update_profile_account(
 
 ## Eficiência de desempenho
 
-Análises de linguagem podem consumir recursos e tempo. O [ADR-0001](../adrs/0001-estrutura-geral.md) mantém uma aplicação principal e considera avaliar processamento assíncrono se medições justificarem; não registra cache como decisão específica. A fachada usa um lock:
+Análises de linguagem podem consumir recursos e tempo. O [ADR-0001](../adrs/0001-estrutura-geral.md) mantém uma aplicação principal e considera avaliar processamento assíncrono se medições justificarem. A execução local também é tratada no [ADR-0004 proposto no PR #43](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/43), cuja integração à main deve ser verificada. A execução local e síncrona simplifica a implantação e a operação, mas limita a concorrência e pode aumentar o tempo de resposta. A fachada usa um lock:
 
 ```python
         with self._lock:
             with stage("input_extraction"):
 ```
 
-[Fachada (L62-L63)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/facade.py#L62-L63) demonstra a região coordenada; [configuração do lock](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/analysis.py#L79-L87) o injeta. **Cenário:** executar análises simultâneas em ambiente controlado e registrar a entrada e saída da região protegida. **Medida e expectativa:** contar entradas simultâneas na região: espera-se no máximo uma por lock compartilhado. **Resultado medido:** não medido nesta tarefa; latência e capacidade sob carga também permanecem sem medição. O processamento síncrono simplifica a operação, mas pode limitar concorrência e aumentar o tempo de resposta; o lock não isola falhas. Fila e processamento assíncrono são propostas, não implementação atual.
+[Fachada (L62-L63)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/facade.py#L62-L63) demonstra a região coordenada; [configuração do lock](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/app/analysis.py#L79-L87) o injeta. O lock controla concorrência, mas não comprova baixa latência, vazão nem isolamento de falhas.
+
+**Cenário e medida proposta:** no ambiente de demonstração, processar um currículo para uma vaga com cinco requisitos e medir o tempo total da análise, do início do processamento até seu resultado. Registrar separadamente a primeira execução, incluindo o carregamento dos modelos, e uma execução posterior no mesmo processo, com os modelos já carregados. Anotar CPU, memória e eventual GPU, versões e revisões dos modelos e do runtime, backend, sistema operacional, tamanho do currículo, configuração do parecer opcional e carga concorrente. Manter as condições comparáveis e registrar falhas ou indisponibilidade de serviços externos; os resultados representarão somente esse cenário, não capacidade geral sob carga.
+
+**Resultado:** Latência ainda não medida neste cenário; a meta será definida após medição de referência no ambiente de demonstração. Fila e processamento assíncrono são propostas, não implementação atual.

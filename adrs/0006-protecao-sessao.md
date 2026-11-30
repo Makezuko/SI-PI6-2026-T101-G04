@@ -1,6 +1,6 @@
 # ADR-0006 — Manter proteção dos cookies de sessão
 
-**Status:** Proposto
+**Status:** Aceito
 
 **Registro:** [PR #45](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/45)
 

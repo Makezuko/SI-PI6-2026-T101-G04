@@ -152,9 +152,7 @@ O servidor configurado em `app/run.py` registra informações de execução em:
 
 `reports/contextual-server.jsonl`
 
-O arquivo contém eventos estruturados em JSON emitidos por `talentmatch.analysis`, além de mensagens produzidas por outros loggers. Como o handler HTTP e o logger de diagnóstico de autenticação também escrevem nesse arquivo, nem todas as linhas têm formato JSON. Portanto, a extensão `.jsonl` não garante que o arquivo inteiro possa ser processado como JSON Lines.
-
-O handler HTTP personalizado registra o método da requisição e o código de resposta. O logger de diagnóstico de autenticação também utiliza o arquivo de rastreamento.
+O arquivo recebe eventos estruturados em JSON dos loggers `talentmatch.analysis` e `talentmatch.auth`, que compartilham um `FileHandler` configurado com `%(message)s`. O logger HTTP `werkzeug` registra o método da requisição e o código de resposta no console; ele não escreve nesse arquivo.
 
 **Implementação:** [app/run.py — configuração dos logs](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/app/run.py#L17-L31)
 

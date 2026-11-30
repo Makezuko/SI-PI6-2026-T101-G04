@@ -160,6 +160,7 @@ As decisões arquiteturais são registradas no diretório `adrs/`, incluindo o c
 - [ADR-0003 — Organização interna](adrs/0003-organizacao-interna.md)
 - [ADR-0004 — Estratégia de implantação](adrs/0004-implantacao.md)
 - [ADR-0005 — Estratégia de matching](adrs/0005-estrategia-matching.md)
+- [ADR-0006 — Proteção de sessão](adrs/0006-protecao-sessao.md)
 
 ### Diagramas
 
@@ -181,7 +182,7 @@ Consulte o [índice de scripts](scripts/README.md) para instruções de execuç�
 ### Integrantes do grupo
 
 - Ana Beatriz Maranho
-- Kaue Fariasn
+- Kauê Farias Lourenço
 - Julia Carolina Kimura
 - Juliana Prado Ferreira
 - Matias Amma

@@ -112,15 +112,26 @@ Dessa forma, o projeto alcançou avanços na organização arquitetural e na qua
 
 ## 8.8 Referências
 
-- ABREU, Douglas Henrique Siqueira. *Estilos Arquiteturais de Software: guia de consulta*. 2026.
+- ABREU, Douglas Henrique Siqueira. *Estilos Arquiteturais de Software: guia de consulta*. 2026. Material didático da disciplina de Arquitetura de Software, fornecido pelo docente. Sem URL pública identificada.
 
-- MARTIN, Robert C. *Clean Code: A Handbook of Agile Software Craftsmanship*. Pearson, 2008. Disponível em: https://www.pearson.com/en-us/subject-catalog/p/clean-code-a-handbook-of-agile-software-craftsmanship/P200000009044/9780136083252.
+- ASTRAL. *Ruff documentation*. s.d. Disponível em: https://docs.astral.sh/ruff/. Acesso em: 30 nov. 2026.
 
-- REFACTORING.GURU. *Design Patterns*. s.d. Disponível em: https://refactoring.guru/design-patterns.
+- BRASIL. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD). Disponível em: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm. Acesso em: 30 nov. 2026.
 
-- SHVETS, Alexander. *Dive Into Design Patterns*. 2018. Disponível em: https://refactoring.guru/design-patterns/book.
+- BROWN, Simon. *The C4 model for visualising software architecture*. s.d. Disponível em: https://c4model.com/. Acesso em: 30 nov. 2026.
 
-- REFACTORING.GURU. *Code Smells*. Disponível em: https://refactoring.guru/refactoring/smells.
-- REFACTORING.GURU. *Refactoring Techniques*. Disponível em: https://refactoring.guru/refactoring/techniques.
-- ASTRAL. *Ruff documentation*. Disponível em: https://docs.astral.sh/ruff/.
-- INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. *ISO/IEC 25010:2023 — Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model*. 2023. Disponível em: https://www.iso.org/standard/78176.html.
+- INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. *ISO/IEC 25010:2023 — Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model*. 2. ed. 2023. Disponível em: https://www.iso.org/standard/78176.html. Acesso em: 30 nov. 2026.
+
+- MARTIN, Robert C. *Clean Code: A Handbook of Agile Software Craftsmanship*. 1. ed. Pearson, 2008. ISBN 9780136083252. Disponível em: https://www.pearson.com/en-us/subject-catalog/p/clean-code-a-handbook-of-agile-software-craftsmanship/P200000009044/9780136083252. Acesso em: 30 nov. 2026.
+
+- MERMAID. *Mermaid documentation*. s.d. Disponível em: https://mermaid.js.org/intro/. Acesso em: 30 nov. 2026.
+
+- REFACTORING.GURU. *Code Smells*. s.d. Disponível em: https://refactoring.guru/pt-br/refactoring/smells. Acesso em: 30 nov. 2026.
+
+- REFACTORING.GURU. *Design Patterns*. s.d. Disponível em: https://refactoring.guru/pt-br/design-patterns. Acesso em: 30 nov. 2026.
+
+- REFACTORING.GURU. *Refactoring Techniques*. s.d. Disponível em: https://refactoring.guru/pt-br/refactoring/techniques. Acesso em: 30 nov. 2026.
+
+- SHVETS, Alexander. *Dive Into Design Patterns*. Refactoring.Guru, 2018. Disponível em: https://refactoring.guru/design-patterns/book. Acesso em: 30 nov. 2026.
+
+- SUPABASE. *Row Level Security*. Supabase Documentation. s.d. Disponível em: https://supabase.com/docs/guides/database/postgres/row-level-security. Acesso em: 30 nov. 2026.

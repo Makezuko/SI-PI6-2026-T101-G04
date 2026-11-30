@@ -1,4 +1,3 @@
-from src.matching.adherence import evaluate_requirements as evaluate_requirements
 
 """Orquestração local da análise; modelos carregados uma vez por processo."""
 
@@ -12,7 +11,7 @@ from pathlib import Path
 from threading import RLock
 
 from app.requisitos import parse_requirements
-from src.matching.adherence import FORMULA_VERSION, DEFAULT_WEIGHTS, STATES
+from src.matching.adherence import FORMULA_VERSION, DEFAULT_WEIGHTS, STATES, evaluate_requirements
 from src.matching.facade import PipelineExecutionError, TalentMatchPipelineFacade
 from src.matching.llm_justification import generate_llm_justification, is_justification_available
 from src.matching.telemetry import event

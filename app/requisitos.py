@@ -132,26 +132,50 @@ def parse_requirements(raw):
 
 
 def rows_from_form(form):
-    """Lê as linhas do formulário (campos repetidos e alinhados por posição)."""
-    columns = [form.getlist(name) for name in ("req_id", "req_text", "req_tipo", "req_nivel")]
-    has_condition_fields = any(
-        name in form for name in ("req_condition_mode", "req_condition_terms")
-    )
-    if has_condition_fields:
-        if not all(name in form for name in ("req_condition_mode", "req_condition_terms")):
-            raise ValueError("Campos de condição incompletos. Recarregue o formulário.")
-        columns.extend(form.getlist(name) for name in ("req_condition_mode", "req_condition_terms"))
-    if len({len(column) for column in columns}) != 1:
-        raise ValueError("Formulário de requisitos inválido. Recarregue a página e tente de novo.")
+    """Lê linhas do formulário e mantém compatibilidade com formulários antigos."""
+    names = ("req_id", "req_text", "req_tipo", "req_nivel")
+    columns = [form.getlist(name) for name in names]
+
+    count = max((len(column) for column in columns), default=0)
+
+    if any(len(column) != count for column in columns):
+        raise ValueError(
+            "Formulário de requisitos inválido. Recarregue a página e tente de novo."
+        )
+
+    has_mode = "req_condition_mode" in form
+    has_terms = "req_condition_terms" in form
+
+    if has_mode != has_terms:
+        raise ValueError(
+            "Formulário de condições inválido. Recarregue a página e tente de novo."
+        )
+
+    if has_mode:
+        condition_columns = [
+            form.getlist("req_condition_mode"),
+            form.getlist("req_condition_terms"),
+        ]
+        if any(len(column) != count for column in condition_columns):
+            raise ValueError(
+                "Formulário de condições inválido. Recarregue a página e tente de novo."
+            )
+        columns.extend(condition_columns)
+
     rows = []
     for values in zip(*columns):
         identifier, text, tipo, nivel = values[:4]
-        row = {"id": identifier.strip(), "text": text, "tipo": tipo, "nivel": nivel}
-        if has_condition_fields:
+        row = {
+            "id": identifier.strip(),
+            "text": text,
+            "tipo": tipo,
+            "nivel": nivel,
+        }
+        if has_mode:
             row["condition_mode"], row["condition_terms"] = values[4:]
         rows.append(row)
-    return rows
 
+    return rows
 
 def build_requirements(rows, known_ids=(), next_id=None):
     """Valida as linhas e monta a estrutura a gravar.

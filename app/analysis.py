@@ -200,12 +200,22 @@ def result_matches_mode(result, config):
     if not is_current_documental_result(result):
         return False
     ctx = config["contextual"]
-    actual = result.get("contextual_configuration")
+    has_contextual_metadata = (
+        "contextual_configuration" in result or "contextual_formula_version" in result
+    )
+
+    # O modo documental determinístico não carrega metadados contextuais.
+    # Metadados inesperados indicam mistura de modos e invalidam o registro.
     if not ctx["enabled"]:
-        return False
+        return not has_contextual_metadata
+
     from src.matching.contextual import FORMULA_VERSION as CONTEXTUAL_FORMULA, validate
 
-    if actual != ctx or result.get("contextual_formula_version") != CONTEXTUAL_FORMULA:
+    if (
+        not has_contextual_metadata
+        or result.get("contextual_configuration") != ctx
+        or result.get("contextual_formula_version") != CONTEXTUAL_FORMULA
+    ):
         return False
 
     try:

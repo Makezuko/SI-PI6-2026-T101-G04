@@ -141,20 +141,34 @@ class AnalysisWebTests(unittest.TestCase):
 
         self.prepare()
         self.upload()
-        legacy = copy.deepcopy(self.db['analyses'][0])
-        legacy['config_hash'] = fingerprint(dict(configuration(), pipeline_version='web-1'))
-        legacy['result'].pop('contextual_configuration')
-        legacy['result'].pop('contextual_formula_version')
-        self.db['analyses'][0] = legacy
-        adapter = SimpleNamespace(generate=lambda payload: json.dumps(dict(
-            estado='sustentado', evidence_ids=[payload['evidencias'][0]['id']],
-            justificativa='Dublê de integração.', limitacoes=[], base='evidencia')))
-        with patch.dict(os.environ, {'CONTEXTUAL_EVALUATOR': 'experimental'}), patch(
-            'app.analysis.load_contextual_model', return_value=adapter):
-            stale = self.client.get('/vagas/1/candidato/1').data.decode()
-            self.assertIn('Desatualizada', stale)
-            self.assertNotIn('Avaliação por regras legadas', stale)
-            form = self.client.get('/vagas/1/adicionar-curriculos').data.decode()
+        legacy = copy.deepcopy(self.db["analyses"][0])
+        legacy["config_hash"] = fingerprint(dict(configuration(), pipeline_version="web-1"))
+        legacy["result"].pop("contextual_configuration")
+        legacy["result"].pop("contextual_formula_version")
+        self.db["analyses"][0] = legacy
+        adapter = SimpleNamespace(
+            generate=lambda payload: json.dumps(
+                dict(
+                    estado="sustentado",
+                    evidence_ids=[payload["evidencias"][0]["id"]],
+                    justificativa="Dublê de integração.",
+                    limitacoes=[],
+                    base="evidencia",
+                )
+            )
+        )
+        with (
+            patch.dict(os.environ, {"CONTEXTUAL_EVALUATOR": "experimental"}),
+            patch("app.analysis.load_contextual_model", return_value=adapter),
+            patch(
+                "app.analysis.evaluate_requirements",
+                side_effect=AssertionError("Fallback legado proibido"),
+            ),
+        ):
+            stale = self.client.get("/vagas/1/candidato/1").data.decode()
+            self.assertIn("Desatualizada", stale)
+            self.assertNotIn("Avaliação por regras legadas", stale)
+            form = self.client.get("/vagas/1/adicionar-curriculos").data.decode()
             self.assertIn('name="selected_candidates"', form)
             with self.assertLogs('talentmatch.analysis', level='INFO') as logs:
                 self.assertEqual(self.select().status_code, 302)
@@ -186,14 +200,16 @@ class AnalysisWebTests(unittest.TestCase):
         with patch.dict(os.environ, {'CONTEXTUAL_EVALUATOR': 'experimental'}):
             # Mesmo com hashes forjados, o contrato contextual é exigido na leitura.
             from test_web_filters import FakeClient
-            client = FakeClient(self.db); client.uid = 'u1'
-            job, resume = get_job(client, '1'), get_resume(client, '1', '1')
-            self.db['analyses'][0]['result'].pop('contextual_configuration')
-            self.db['analyses'][0]['result'].pop('contextual_formula_version')
-            self.db['analyses'][0].update(versions(job, resume))
-            page = self.client.get('/vagas/1/candidato/1').data.decode()
-            self.assertIn('Desatualizada', page)
-            self.assertNotIn('Avaliação por regras legadas', page)
+
+            client = FakeClient(self.db)
+            client.uid = "u1"
+            job, resume = get_job(client, "1"), get_resume(client, "1", "1")
+            self.db["analyses"][0]["result"].pop("contextual_configuration")
+            self.db["analyses"][0]["result"].pop("contextual_formula_version")
+            self.db["analyses"][0].update(versions(job, resume))
+            page = self.client.get("/vagas/1/candidato/1").data.decode()
+            self.assertIn("Desatualizada", page)
+            self.assertNotIn("Avaliação por regras legadas", page)
 
     def test_inference_and_validation_failures_are_technical_and_not_saved(self):
         self.prepare(); self.upload()
@@ -379,12 +395,12 @@ class AnalysisWebTests(unittest.TestCase):
         self.prepare()
         self.db['jobs'][0]['requisitos'] = self.db['jobs'][0]['requisitos'].replace('Python', 'Liderança complexa')
         self.upload()
-        page = self.client.get('/vagas/1/candidato/1').data.decode()
-        self.assertIn('Avaliação pendente', page)
-        self.assertIn('Nenhum requisito decidido', page)
-        self.assertNotIn('0.00%', page)
-        self.assertNotIn('100.00%', page)
-        listing = self.client.get('/vagas/1').data.decode()
+        page = self.client.get("/vagas/1/candidato/1").data.decode()
+        self.assertIn("Avaliação pendente", page)
+        self.assertIn("Nenhum requisito decidido", page)
+        self.assertNotIn("0.00%", page)
+        self.assertNotIn("100.00%", page)
+        listing = self.client.get("/vagas/1").data.decode()
         self.assertRegex(listing, r'<div class="rank-num">\s*—\s*</div>')
         self.assertIn('data-score=""', listing)
 
@@ -498,19 +514,26 @@ class AnalysisWebTests(unittest.TestCase):
         self.assertEqual(self.post('/vagas/1/adicionar-curriculos', {'selected_candidates': ['1']}, other).status_code, 404)
 
     def test_ranking_uses_percentage_without_mandatory_exclusion(self):
-        self.prepare(); self.upload(); self.upload('other.pdf', 'SQL'); self.upload('third.pdf', 'Docker')
-        self.db['analyses'][0]['result']['score'] = 70.01
-        self.db['analyses'][1]['result']['score'] = 70.99
-        self.db['analyses'][1]['result']['undecided'] = False
-        self.db['analyses'][1]['result']['details'][0]['estado'] = 'nao_identificado'
-        self.db['analyses'][1]['result']['details'][0]['diagnostic']['contextual'].update(
-            estado='nao_sustentado_pelas_evidencias',
+        self.prepare()
+        self.upload()
+        self.upload("other.pdf", "SQL")
+        self.upload("third.pdf", "Docker")
+        self.db["analyses"][0]["result"]["score"] = 70.01
+        self.db["analyses"][1]["result"]["score"] = 70.99
+        self.db["analyses"][1]["result"]["undecided"] = False
+        self.db["analyses"][1]["result"]["details"][0]["estado"] = "nao_identificado"
+        self.db["analyses"][1]["result"]["details"][0]["diagnostic"]["contextual"].update(
+            estado="nao_sustentado_pelas_evidencias",
             evidence_ids=[],
-            base='ausencia',
+            base="ausencia",
         )
-        self.db['analyses'][1]['result']['counts'] = {'atendido': 0, 'nao_identificado': 1, 'revisao_necessaria': 0}
-        self.db['analyses'].pop()
-        page = self.client.get('/vagas/1').data.decode()
+        self.db["analyses"][1]["result"]["counts"] = {
+            "atendido": 0,
+            "nao_identificado": 1,
+            "revisao_necessaria": 0,
+        }
+        self.db["analyses"].pop()
+        page = self.client.get("/vagas/1").data.decode()
         self.assertLess(page.index('data-score="70.99"'), page.index('data-score="70.01"'))
         self.assertLess(page.index('data-score="70.01"'), page.index('data-score=""'))
         self.assertIn('Avaliação pendente', page)

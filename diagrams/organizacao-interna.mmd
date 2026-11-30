@@ -26,6 +26,7 @@ flowchart TB
         pesos[("Modelos Locais em Disco")]
         api["Google Gemini API"]
         db[("Supabase Auth / PostgreSQL")]
+        runtime["llama.cpp local<br/>(subprocesso, backend opcional)"]
     end
 
     rotas -->|"chamada de procedimento"| templates
@@ -35,10 +36,12 @@ flowchart TB
     orq -->|"chamada de procedimento"| matching
     matching -->|"chamada de procedimento"| dados
     matching -->|"chamada de procedimento"| nlp
-    nlp -->|"acesso a dado compartilhado"| pesos
-    matching -->|"acesso a dado compartilhado"| pesos
+    nlp -->|"arquivo"| pesos
+    matching -->|"arquivo"| pesos
+    matching -->|"chamada HTTP loopback"| runtime
+    runtime -->|"arquivo: lê pesos Qwen"| pesos
     matching -->|"chamada de procedimento remota"| api
-    repo -->|"acesso a dado compartilhado"| db
+    repo -->|"chamada remota HTTPS"| db
 
     style unidade fill:#ffffff,stroke:#444444,stroke-dasharray: 6 4
     style borda fill:#f8f9ff,stroke:#8899bb

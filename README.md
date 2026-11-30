@@ -120,3 +120,69 @@ python -m unittest discover -s tests
 ## Avaliações e ferramentas
 
 Métricas de [NER](docs/avaliacao_ner.md) medem extração de entidades; métricas de [recuperação](docs/avaliacao-semantica-ampliada.md) medem a posição de evidências anotadas; a [avaliação contextual](docs/avaliacao-contextual.md) examina decisões fundamentadas em evidências. São etapas distintas. Resultados locais são diagnósticos, não validação geral do modelo. Consulte o [índice de scripts](scripts/README.md) para comandos e dependências.
+
+## Documentação do projeto
+
+A documentação técnica e acadêmica do TalentMatch AI está organizada no diretório `docs/`.
+
+### Fundamentos e arquitetura
+
+- [Contexto do projeto](docs/1-contexto.md)
+- [Qualidade de software](docs/2-qualidade.md)
+- [Arquitetura do sistema](docs/3-arquitetura.md)
+- [Princípios SOLID](docs/4-solid.md)
+- [Clean Code](docs/5-clean-code.md)
+- [Padrões de projeto GoF](docs/6-gof.md)
+- [Padrão transversal — Observabilidade](docs/7-transversal.md)
+- [Conclusão do projeto](docs/8-conclusao.md)
+
+### Avaliação e funcionamento
+
+- [Estado atual do projeto](docs/estado-do-projeto.md)
+- [Avaliação de NER](docs/avaliacao_ner.md)
+- [Avaliação semântica](docs/avaliacao-semantica-ampliada.md)
+- [Avaliação contextual](docs/avaliacao-contextual.md)
+- [Integração de aderência](docs/integracao-aderencia.md)
+- [Diagnóstico documental](docs/diagnostico-documental.md)
+- [Diagnóstico de janelas contextuais](docs/diagnostico-janelas-contextuais.md)
+- [Diagnóstico operacional contextual](docs/diagnostico-operacional-contextual.md)
+- [Diagnóstico de login contextual](docs/diagnostico-login-contextual.md)
+- [Resultados visuais](docs/resultados-visuais.md)
+- [Validação da apresentação de aderência](docs/validacao-apresentacao-aderencia.md)
+- [Regra de aderência](docs/aderencia.md)
+
+### Decisões arquiteturais (ADRs)
+
+As decisões arquiteturais são registradas no diretório `adrs/`, incluindo o contexto, alternativas consideradas, decisão adotada e suas consequências.
+
+- [ADR-0001 — Estrutura geral](adrs/0001-estrutura-geral.md)
+- [ADR-0002 — Persistência](adrs/0002-persistencia.md)
+- [ADR-0003 — Organização interna](adrs/0003-organizacao-interna.md)
+- [ADR-0004 — Estratégia de implantação](adrs/0004-implantacao.md)
+- [ADR-0005 — Estratégia de matching](adrs/0005-estrategia-matching.md)
+- [ADR-0006 — Proteção de sessão](adrs/0006-protecao-sessao.md)
+
+### Diagramas
+
+Os diagramas arquiteturais, de sequência e dos padrões GoF estão disponíveis no diretório [`diagrams/`](diagrams/).
+
+- [C4 — Contexto](diagrams/c4-contexto.mmd)
+- [C4 — Contêineres](diagrams/c4-conteineres.mmd)
+- [C4 — Componentes](diagrams/c4-componentes.mmd)
+- [Sequência — Análise de currículo](diagrams/sequencia-analise-curriculo.mmd)
+- [Organização interna](diagrams/organizacao-interna.mmd)
+- [GoF — Facade](diagrams/gof-facade.mmd)
+- [GoF — Factory Method](diagrams/gof-factory-method.mmd)
+- [GoF — Strategy](diagrams/gof-strategy.mmd)
+
+### Scripts e ferramentas
+
+Consulte o [índice de scripts](scripts/README.md) para instruções de execução, dependências e ferramentas auxiliares do projeto.
+
+### Integrantes do grupo
+
+- Ana Beatriz Maranho
+- Kauê Farias Lourenço
+- Julia Carolina Kimura
+- Juliana Prado Ferreira
+- Matias Amma

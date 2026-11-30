@@ -6,9 +6,9 @@ Este documento apresenta os três padrões de projeto do catálogo [Refactoring 
 
 ## 6.1 Strategy (Comportamental)
 
-- **Nome e categoria:** *Strategy* — Padrão Comportamental.
+- **Nome e categoria:** [*Strategy*](https://refactoring.guru/pt-br/design-patterns/strategy) — Padrão Comportamental.
 - **Problema concreto:** Em [src/matching/adherence.py](../src/matching/adherence.py), `calculate_adherence()` aplicava uma fórmula fixa de pontuação documental (`FORMULA_VERSION = "3.1-experimental"`). Variar a política de cálculo — por exemplo, limitar a pontuação quando um requisito obrigatório tem estado `nao_identificado` ou atribuir peso parcial provisório a itens em `revisao_necessaria` — exigiria editar diretamente a função central com condicionais (`if/elif`), aumentando o risco de regressão.
-- **Solução aplicada:** A lógica de pontuação foi extraída para o contrato `AdherenceScoreStrategy` em [src/matching/aggregators.py](../src/matching/aggregators.py), com três estratégias intercambiáveis (`WeightedConfirmedAdherence`, `StrictMandatoryAdherence` e `ProvisionalWeightedAdherence`), recebidas pelo parâmetro opcional `strategy` em `calculate_adherence()` e encaminhadas também por `evaluate_batch()` em [src/matching/contextual.py](../src/matching/contextual.py).
+- **Solução aplicada:** A lógica de pontuação foi extraída para o contrato `AdherenceScoreStrategy` em [src/matching/aggregators.py](../src/matching/aggregators.py), com três implementações intercambiáveis recebidas pelo parâmetro opcional `strategy` em `calculate_adherence()` e encaminhadas também por `evaluate_batch()` em [src/matching/contextual.py](../src/matching/contextual.py). No fluxo atual do MVP, `WeightedConfirmedAdherence` (`3.1-experimental`) é a estratégia padrão efetivamente utilizada; `StrictMandatoryAdherence` e `ProvisionalWeightedAdherence` representam alternativas de extensão prontas para uso sem modificar a lógica central.
 
 ```python
 # src/matching/aggregators.py
@@ -32,41 +32,45 @@ def calculate_adherence(requirements, decisions, weights=None, strategy=None):
     score, maximum_score, contributions = active_strategy.compute(details, scale)
 ```
 
-> *Links permanentes (substituir `<COMMIT_HASH>` após o merge na `main`):*
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/src/matching/aggregators.py#L8-L35`
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/src/matching/adherence.py#L13-L64`
+> **Links permanentes:**
+> - [src/matching/aggregators.py (L8-L35)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/aggregators.py#L8-L35)
+> - [src/matching/adherence.py (L13-L64)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/adherence.py#L13-L64)
 
 ### Diagrama de classes (Mermaid)
 
+Fonte do diagrama: [diagrams/gof-strategy.mmd](../diagrams/gof-strategy.mmd)
+
 ```mermaid
 classDiagram
+    class TalentMatchPipelineFacade {
+        -strategy: AdherenceScoreStrategy
+        +analyze_resume(job, resume, requirements, config, strategy) dict
+    }
     class AdherenceScoreStrategy {
         <<protocol>>
         +version: str
-        +compute(details: list~dict~, scale: float) tuple~float, float, list~float~~
+        +compute(details: list[dict], scale: float) tuple[float, float, list[float]]
     }
     class WeightedConfirmedAdherence {
         +version: str
-        +compute(details: list~dict~, scale: float) tuple~float, float, list~float~~
+        +compute(details: list[dict], scale: float) tuple[float, float, list[float]]
     }
     class StrictMandatoryAdherence {
         +max_score_when_missing: float
         +version: str
-        +compute(details: list~dict~, scale: float) tuple~float, float, list~float~~
+        +compute(details: list[dict], scale: float) tuple[float, float, list[float]]
     }
     class ProvisionalWeightedAdherence {
         +provisional_factor: float
         +version: str
-        +compute(details: list~dict~, scale: float) tuple~float, float, list~float~~
-    }
-    class AdherenceModule {
-        +calculate_adherence(requirements, decisions, weights, strategy) dict
+        +compute(details: list[dict], scale: float) tuple[float, float, list[float]]
     }
 
+    TalentMatchPipelineFacade o--> AdherenceScoreStrategy : estratégia ativa
     AdherenceScoreStrategy <|.. WeightedConfirmedAdherence
     AdherenceScoreStrategy <|.. StrictMandatoryAdherence
     AdherenceScoreStrategy <|.. ProvisionalWeightedAdherence
-    AdherenceModule --> AdherenceScoreStrategy : usa
+    note for AdherenceScoreStrategy "Contexto: calculate_adherence() em src/matching/adherence.py recebe a estratégia (padrão WeightedConfirmedAdherence) e chama compute()"
 ```
 
 - **Benefício:** Novas políticas de aderência entram como classes isoladas sem alterar `calculate_adherence()`, preservando o contrato padrão `3.1-experimental` e os testes de regressão.
@@ -76,7 +80,7 @@ classDiagram
 
 ## 6.2 Factory Method (Criacional)
 
-- **Nome e categoria:** *Factory Method* — Padrão Criacional.
+- **Nome e categoria:** [*Factory Method*](https://refactoring.guru/pt-br/design-patterns/factory-method) — Padrão Criacional.
 - **Problema concreto:** Em [src/matching/contextual.py](../src/matching/contextual.py), a função `create_adapter()` escolhia e instanciava diretamente os backends do avaliador contextual (`LocalTransformersAdapter` ou `LlamaCppAdapter`) por meio de condicionais `if/elif`. A inclusão de um novo runtime local exigia modificar `contextual.py` e acoplava o módulo às implementações concretas de inferência.
 - **Solução aplicada:** Em [src/matching/factory.py](../src/matching/factory.py), foi criada a classe abstrata `ContextualAdapterFactory` com o método fábrica `create_adapter(model_path, runtime_path)`, implementado pelas fábricas concretas `TransformersAdapterFactory` e `LlamaCppAdapterFactory`, além do seletor `get_contextual_adapter_factory(backend)`. A função `create_adapter()` em [src/matching/contextual.py](../src/matching/contextual.py) passou a delegar para essa fábrica.
 
@@ -100,11 +104,13 @@ def create_adapter(path=None):
     return factory.create_adapter(path or config['model'], config['runtime'])
 ```
 
-> *Links permanentes (substituir `<COMMIT_HASH>` após o merge na `main`):*
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/src/matching/factory.py#L11-L49`
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/src/matching/contextual.py#L88-L93`
+> **Links permanentes:**
+> - [src/matching/factory.py (L11-L49)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/factory.py#L11-L49)
+> - [src/matching/contextual.py (L88-L93)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/contextual.py#L88-L93)
 
 ### Diagrama de classes (Mermaid)
+
+Fonte do diagrama: [diagrams/gof-factory-method.mmd](../diagrams/gof-factory-method.mmd)
 
 ```mermaid
 classDiagram
@@ -118,6 +124,13 @@ classDiagram
     class LlamaCppAdapterFactory {
         +create_adapter(model_path: str, runtime_path: str) Adapter
     }
+    class LocalTransformersAdapter {
+        +generate(payload: dict) str
+    }
+    class LlamaCppAdapter {
+        +generate(payload: dict) str
+        +close() None
+    }
     class Adapter {
         <<protocol>>
         +generate(payload: dict) str
@@ -125,8 +138,11 @@ classDiagram
 
     ContextualAdapterFactory <|-- TransformersAdapterFactory
     ContextualAdapterFactory <|-- LlamaCppAdapterFactory
-    TransformersAdapterFactory ..> Adapter : cria
-    LlamaCppAdapterFactory ..> Adapter : cria
+    TransformersAdapterFactory ..> LocalTransformersAdapter : cria
+    LlamaCppAdapterFactory ..> LlamaCppAdapter : cria
+    LocalTransformersAdapter ..|> Adapter
+    LlamaCppAdapter ..|> Adapter
+    note for ContextualAdapterFactory "Selecionada por get_contextual_adapter_factory(backend); usada por create_adapter() em src/matching/contextual.py"
 ```
 
 - **Benefício:** Desacopla `contextual.py` da instanciação concreta dos runtimes (`transformers` e `llama_cpp`) e facilita a adição de novos backends sem alterar o fluxo principal.
@@ -136,7 +152,7 @@ classDiagram
 
 ## 6.3 Facade (Estrutural)
 
-- **Nome e categoria:** *Facade* — Padrão Estrutural.
+- **Nome e categoria:** [*Facade*](https://refactoring.guru/pt-br/design-patterns/facade) — Padrão Estrutural.
 - **Problema concreto:** Em [app/analysis.py](../app/analysis.py), `analyze()` orquestrava diretamente múltiplos subsistemas internos em sequência: verificação do avaliador contextual ativo, extração NER (`load_models`, `ResumeNERPredictor`), detecção e anonimização de dados pessoais (`src/data/privacy.py`, `src/data/clean.py`, `unsafe`), extração e sanitização de skills (`extract_skills`), janelas e embeddings (`ResumeEmbedder`, `aggregate_requirement_windows`, `compare`), avaliador contextual Qwen (`load_contextual_model`, `evaluate_batch`), telemetria (`stage`, `event`) e justificativa via Gemini (`generate_llm_justification`).
 - **Solução aplicada:** Toda essa coordenação foi encapsulada em `TalentMatchPipelineFacade` ([src/matching/facade.py](../src/matching/facade.py)), por trás do método `analyze_resume(job, resume, requirements, config, strategy=None)`. Em [app/analysis.py](../app/analysis.py), `analyze()` passou a instanciar e acionar a fachada preservando locks, telemetria e pontos de injeção para testes.
 
@@ -176,40 +192,45 @@ def analyze(job, resume):
     return {**versions(job, resume, config), **{k: v for k, v in config.items() if k != 'contextual'}, 'result': result}
 ```
 
-> *Links permanentes (substituir `<COMMIT_HASH>` após o merge na `main`):*
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/src/matching/facade.py#L28-L179`
-> - `https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/<COMMIT_HASH>/app/analysis.py#L80-L98`
+> **Links permanentes:**
+> - [src/matching/facade.py (L28-L179)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/src/matching/facade.py#L28-L179)
+> - [app/analysis.py (L80-L98)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/d53f905d8e7f06d90b628ae128b146801a48bb40/app/analysis.py#L80-L98)
 
 ### Diagrama de classes (Mermaid)
 
+Fonte do diagrama: [diagrams/gof-facade.mmd](../diagrams/gof-facade.mmd)
+
 ```mermaid
 classDiagram
-    class AppAnalysis {
-        +analyze(job, resume) dict
-    }
     class TalentMatchPipelineFacade {
         -models_loader
         -contextual_loader
         -justification_generator
+        -lock: RLock
+        -strategy: AdherenceScoreStrategy
         +analyze_resume(job, resume, requirements, config, strategy) dict
     }
-    class PrivacyAndExtraction {
-        +anonymize_for_analysis()
-        +extract_skills()
+    class ResumeNERPredictor {
+        +predict(text: str, minimum_confidence: float, include_tokens: bool) dict[str, Any]
     }
-    class SemanticAndContextual {
-        +aggregate_requirement_windows()
-        +compare()
-        +evaluate_batch()
+    class ResumeEmbedder {
+        +encode(semantic_inputs: list[dict]) dict[str, Any]
     }
-    class LlmJustification {
-        +generate_llm_justification()
+    class Adapter {
+        <<protocol>>
+        +generate(payload: dict) str
+    }
+    class AdherenceScoreStrategy {
+        <<protocol>>
+        +version: str
+        +compute(details: list[dict], scale: float) tuple[float, float, list[float]]
     }
 
-    AppAnalysis --> TalentMatchPipelineFacade : delega
-    TalentMatchPipelineFacade --> PrivacyAndExtraction : coordena
-    TalentMatchPipelineFacade --> SemanticAndContextual : coordena
-    TalentMatchPipelineFacade --> LlmJustification : coordena
+    TalentMatchPipelineFacade ..> ResumeNERPredictor : extrai entidades
+    TalentMatchPipelineFacade ..> ResumeEmbedder : gera embeddings
+    TalentMatchPipelineFacade ..> Adapter : carrega e repassa
+    TalentMatchPipelineFacade o--> AdherenceScoreStrategy : repassa
+    note for TalentMatchPipelineFacade "Cliente: analyze() em app/analysis.py. Também coordena as funções anonymize_for_analysis(), extract_skills(), aggregate_requirement_windows(), compare(), evaluate_batch() e generate_llm_justification()"
 ```
 
 - **Benefício:** Reduziu o acoplamento direto de `app/analysis.py` aos subsistemas de NLP, privacidade, Qwen e Gemini, centralizando a execução do pipeline em um ponto único reutilizável e testável.

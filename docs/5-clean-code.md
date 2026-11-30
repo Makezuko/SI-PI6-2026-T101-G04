@@ -261,7 +261,11 @@ A suíte completa fica em [`tests/`](../tests/) e roda com:
 python -m unittest discover -s tests
 ```
 
-Além da edição de perfil, ela cobre a regra de aderência documental (`test_adherence.py`, `test_documental_rules.py`), os contratos SOLID e GoF (`test_solid_matching.py`, `test_gof_patterns.py`), a privacidade e a persistência versionada das análises (`test_analysis_privacy.py`, `test_analysis_persistence.py`), as rotas web (`test_analysis_web.py`, `test_web_filters.py`) e o upload de PDF (`test_pdf_upload.py`). Os testes de NER e do avaliador contextual dependem dos modelos e das dependências locais descritas no [README](../README.md).
+Além da edição de perfil, ela cobre a regra de aderência documental (`test_adherence.py`, `test_documental_rules.py`), os contratos SOLID e GoF (`test_solid_matching.py`, `test_gof_patterns.py`), a privacidade e a persistência versionada das análises (`test_analysis_privacy.py`, `test_analysis_persistence.py`), as rotas web (`test_analysis_web.py`, `test_web_filters.py`) e o upload de PDF (`test_pdf_upload.py`).
+
+Os testes automatizados não carregam os modelos treinados. Eles usam dados sintéticos e dublês: clientes Supabase simulados (`FakeClient`, `FakeQuery`) e substituições com `unittest.mock.patch` para o preditor NER, o gerador de embeddings e o avaliador contextual. Assim, verificam contratos, regras e fluxos sem depender de pesos locais nem de credenciais. Alguns módulos, como `test_ner_evaluation.py`, ainda exigem as bibliotecas listadas em `requirements.txt` (por exemplo, `datasets` e `seqeval`), mas não os modelos.
+
+As avaliações que carregam modelos reais ficam fora da suíte de testes e são executadas por scripts próprios: `src/nlp/evaluate.py` (métricas do NER), `scripts/avaliar_contextual.py` (avaliador contextual) e `scripts/avaliar_amostra_semantica.py` (etapa semântica). Elas dependem dos modelos e do ambiente descritos no [README](../README.md) e em [docs/avaliacao-contextual.md](avaliacao-contextual.md), e seus resultados medem a qualidade dos modelos, não a correção do código.
 
 Para a edição de perfil, os testes em [tests/test_web_filters.py](../tests/test_web_filters.py) cobrem:
 
@@ -392,7 +396,7 @@ em [docs/3-arquitetura.md](3-arquitetura.md).
 ## 5.12 Linter e formatador
 
 - **Ferramenta:** [Ruff](https://docs.astral.sh/ruff/) 0.17.6, fixado em `requirements-dev.txt` e configurado em [`pyproject.toml`](../pyproject.toml).
-- **Regras ligadas:** `E4` (imports), `E7` (instruções), `E9` (erros de sintaxe/IO) e `F` (Pyflakes: nomes indefinidos e imports sem uso). Versão-alvo Python 3.10, linha máxima de 100 caracteres e a pasta `models` excluída.
+- **Regras ligadas:** `E4` (imports), `E7` (instruções), `E9` (erros de sintaxe/IO) e `F` (Pyflakes: nomes indefinidos e imports sem uso). Versão-alvo Python 3.10, comprimento de linha configurado em 100 caracteres (usado pelo formatador; a regra `E501` não está habilitada, então o lint não reprova linhas longas) e a pasta `models` excluída.
 - **Formatação:** aspas duplas, indentação com espaços e finais de linha LF.
 - **Escopo:** `app/` e `src/`. As pastas `tests/` e `scripts/` ainda não são verificadas.
 

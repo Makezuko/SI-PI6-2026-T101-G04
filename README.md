@@ -115,7 +115,11 @@ Para encerrar, pressione `Ctrl+C` no terminal.
 
 ```powershell
 python -m unittest discover -s tests
+ruff check app src
+ruff format --check app src
 ```
+
+Antes de executar a suíte, configure `FLASK_SECRET_KEY` no ambiente ou no arquivo `.env` local. Cada integrante deve manter sua própria chave e não versionar nem compartilhar o arquivo `.env`.
 
 ## Avaliações e ferramentas
 
@@ -161,6 +165,7 @@ As decisões arquiteturais são registradas no diretório `adrs/`, incluindo o c
 - [ADR-0004 — Estratégia de implantação](adrs/0004-implantacao.md)
 - [ADR-0005 — Estratégia de matching](adrs/0005-estrategia-matching.md)
 - [ADR-0006 — Proteção de sessão](adrs/0006-protecao-sessao.md)
+- [ADR-0007 — Dados no Supabase com acesso por proprietário e análises versionadas](adrs/0007-dados-supabase-analises-versionadas.md)
 
 ### Diagramas
 

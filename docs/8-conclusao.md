@@ -52,15 +52,25 @@ Essas mudanças demonstram como princípios e padrões arquiteturais podem ser a
 - **GoF:** Strategy, Factory Method e Facade no [PR #34](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/34), detalhados em [docs/6-gof.md](6-gof.md).
 - **Diagramas arquiteturais:** C4, sequência e padrões GoF no [PR #41](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/41).
 - **Ruff:** configuração de lint e formatação no [PR #42](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/42).
-- **Documentação transversal e conclusão:** observabilidade e documentação final neste [PR #43](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/43).
+- **Observabilidade e documentação transversal:** instrumentação e documentação do padrão no [PR #43](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/43).
+- **ADR-0003:** registro da aceitação após a aprovação da implementação no [PR #44](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/44).
+- **Arquitetura e SOLID:** atualização da arquitetura, diagramas e evidências dos princípios no [PR #45](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/45).
+- **GoF:** atualização dos links permanentes e sincronização dos diagramas no [PR #46](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/46).
+- **Persistência:** inclusão do ADR-0007 sobre dados no Supabase e análises versionadas no [PR #47](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/47).
+- **Testes e matching:** correções da suíte e ajustes relacionados ao ADR-0005 no [PR #48](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/48).
+- **Strategy:** reforço da justificativa, das evidências de testes e da análise de custo no [PR #49](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/49).
+- **Processo de contribuição:** inclusão do template de Pull Request no [PR #50](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/50).
+- **Clean Code:** complementação da documentação sobre comentários, acoplamento e lint no [PR #51](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/51).
 
 ## 8.4 Qualidade e validação
 
 Os testes automatizados foram utilizados para verificar comportamentos específicos das refatorações, regras de cálculo, contratos entre estratégias e etapas do processamento contextual.
 
-As suítes documentadas apresentam resultados positivos para testes específicos de SOLID, aderência e processamento contextual. Durante a execução adicional de testes de integração da aplicação web, entretanto, foram identificadas falhas e erros que ainda precisam ser investigados.
+Na validação executada em 30/11/2026, o comando `python -m unittest discover -s tests` executou 255 testes e terminou com `OK`, em 3,440 segundos. A execução complementar com `python -m pytest -q` registrou 255 testes aprovados e 106 subtestes aprovados, em 11,87 segundos.
 
-Assim, embora existam evidências de validação de componentes específicos, a aprovação integral da suíte de testes e a validação de todos os atributos de qualidade ainda não podem ser consideradas concluídas.
+As verificações estáticas também foram concluídas com sucesso: `ruff check app src` retornou `All checks passed!`, e `ruff format --check app src` confirmou que os 38 arquivos já estavam formatados.
+
+Os resultados confirmam a aprovação da suíte automatizada e das verificações Ruff no ambiente local. Entretanto, esses resultados não substituem a validação no Supabase real: a aplicação das migrações e das políticas RLS ainda precisa ser confirmada pela equipe. Outros atributos de qualidade que dependem de validação específica também devem continuar sendo acompanhados.
 
 A configuração de ferramentas de análise estática também contribuiu para identificar inconsistências e padronizar aspectos do código. Entretanto, a utilização dessas ferramentas não substitui a validação funcional, os testes de integração e a avaliação dos requisitos de qualidade.
 
@@ -98,14 +108,30 @@ As refatorações, os princípios SOLID, os padrões de projeto, os testes autom
 
 A abordagem incremental adotada permitiu realizar melhorias sem exigir uma reestruturação completa do sistema, evidenciando que decisões arquiteturais fundamentadas, acompanhadas de testes e documentação, são essenciais para a manutenção e evolução contínua de aplicações de software.
 
-Dessa forma, o projeto alcançou avanços na organização arquitetural e na qualidade de seus componentes, mantendo como objetivo futuro a validação mais abrangente dos requisitos de qualidade e a evolução de sua estrutura conforme novas necessidades sejam identificadas.
+Dessa forma, o projeto alcançou avanços na organização arquitetural e na qualidade de seus componentes. A suíte automatizada completa e as verificações Ruff foram aprovadas na validação local. Permanecem como atividades futuras a confirmação das migrações e políticas RLS no Supabase real, a disponibilização compartilhada dos pesos NER e a validação abrangente dos demais requisitos de qualidade.
 
 ## 8.8 Referências
 
-- ABREU, Douglas Henrique Siqueira. *Estilos Arquiteturais de Software: guia de consulta*. 2026.
+- ABREU, Douglas Henrique Siqueira. *Estilos Arquiteturais de Software: guia de consulta*. 2026. Material didático da disciplina de Arquitetura de Software, fornecido pelo docente. Sem URL pública identificada.
 
-- MARTIN, Robert C. *Clean Code: A Handbook of Agile Software Craftsmanship*. Pearson, 2008. Disponível em: https://www.pearson.com/en-us/subject-catalog/p/clean-code-a-handbook-of-agile-software-craftsmanship/P200000009044/9780136083252.
+- ASTRAL. *Ruff documentation*. s.d. Disponível em: https://docs.astral.sh/ruff/. Acesso em: 30 nov. 2026.
 
-- REFACTORING.GURU. *Design Patterns*. s.d. Disponível em: https://refactoring.guru/design-patterns.
+- BRASIL. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD). Disponível em: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm. Acesso em: 30 nov. 2026.
 
-- SHVETS, Alexander. *Dive Into Design Patterns*. 2018. Disponível em: https://refactoring.guru/design-patterns/book.
+- BROWN, Simon. *The C4 model for visualising software architecture*. s.d. Disponível em: https://c4model.com/. Acesso em: 30 nov. 2026.
+
+- INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. *ISO/IEC 25010:2023 — Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model*. 2. ed. 2023. Disponível em: https://www.iso.org/standard/78176.html. Acesso em: 30 nov. 2026.
+
+- MARTIN, Robert C. *Clean Code: A Handbook of Agile Software Craftsmanship*. 1. ed. Pearson, 2008. ISBN 9780136083252. Disponível em: https://www.pearson.com/en-us/subject-catalog/p/clean-code-a-handbook-of-agile-software-craftsmanship/P200000009044/9780136083252. Acesso em: 30 nov. 2026.
+
+- MERMAID. *Mermaid documentation*. s.d. Disponível em: https://mermaid.js.org/intro/. Acesso em: 30 nov. 2026.
+
+- REFACTORING.GURU. *Code Smells*. s.d. Disponível em: https://refactoring.guru/pt-br/refactoring/smells. Acesso em: 30 nov. 2026.
+
+- REFACTORING.GURU. *Design Patterns*. s.d. Disponível em: https://refactoring.guru/pt-br/design-patterns. Acesso em: 30 nov. 2026.
+
+- REFACTORING.GURU. *Refactoring Techniques*. s.d. Disponível em: https://refactoring.guru/pt-br/refactoring/techniques. Acesso em: 30 nov. 2026.
+
+- SHVETS, Alexander. *Dive Into Design Patterns*. Refactoring.Guru, 2018. Disponível em: https://refactoring.guru/design-patterns/book. Acesso em: 30 nov. 2026.
+
+- SUPABASE. *Row Level Security*. Supabase Documentation. s.d. Disponível em: https://supabase.com/docs/guides/database/postgres/row-level-security. Acesso em: 30 nov. 2026.

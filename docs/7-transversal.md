@@ -180,9 +180,11 @@ Abaixo estão resultados de uma execução específica, realizada em 2026-11-30 
 
 - Comando `python -m unittest discover -s tests -p test_requirement_windows.py`: 4 testes executados, todos aprovados. A suíte inclui a validação de que informações técnicas da exceção são registradas sem exposição da mensagem original.
 
-- Comando `python -m unittest discover -s tests -p test_analysis_web.py`: 28 testes executados, 18 aprovados, 8 falhas e 2 erros. Os testes verificam aspectos relacionados ao rastreamento de eventos, identificação das execuções, persistência, tratamento de falhas e proteção de informações sensíveis.
+- **Validação após a PR #48:** a suíte completa registrou **254 testes aprovados** após a integração das correções.
 
-Esses resultados descrevem somente essa execução e esse commit. Não representam o estado atual do PR, não substituem a execução da suíte completa e não comprovam que todos os testes do projeto estejam passando.
+A necessidade de observabilidade também se relaciona à seção 18.5 do livro-base da disciplina. No TalentMatch AI, o pipeline combina extração NER, geração de embeddings, recuperação semântica e avaliação contextual com modelos locais. A quantidade de etapas e o custo de carregamento e execução desses modelos tornam importante identificar onde uma execução falhou e correlacionar os eventos pelo identificador `run_id`. Como os currículos contêm dados pessoais protegidos pela LGPD, o diagnóstico deve utilizar metadados técnicos, identificadores, etapas e tipos de exceção, sem registrar ou expor o texto dos currículos.
+
+O identificador `run_id` permite correlacionar os eventos de uma mesma execução e localizar a etapa em que ocorreu um problema, sem depender do armazenamento do texto original dos currículos. Essa separação é especialmente importante porque os documentos contêm dados pessoais protegidos pela LGPD. Os registros devem priorizar metadados técnicos, etapas, identificadores e tipos de exceção, sem expor textos dos candidatos ou mensagens originais que possam conter informações sensíveis.
 
 ## 7.10 Considerações finais
 

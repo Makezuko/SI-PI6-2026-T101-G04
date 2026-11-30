@@ -286,6 +286,10 @@ python -m unittest discover -s tests -p "test_web_filters.py"
 
 Resultado em `d53f905`, em 30/11/2026 (UTC): 38 testes, todos passando.
 
+Validação da suíte completa após a PR #48: **254 testes aprovados**.
+
+Na validação posterior, executada em 30/11/2026 com `python -m unittest discover -s tests`, foram executados **255 testes**, todos aprovados (`OK`).
+
 ## 5.7 Alterações realizadas
 
 - [app/routes.py](../app/routes.py): separação da montagem, validação, comparação, atualização e sincronização da edição de perfil.

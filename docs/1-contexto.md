@@ -6,9 +6,15 @@ O fluxo atual é PDF → NER e extração híbrida → Sentence Transformer e co
 
 ```python
 result = evaluate_batch(
+    safe_requirements,
+    results,
+    inputs,
+    adapter,
+    strategy=active_strategy,
+)
 ```
 
-Veja a chamada completa e a geração do parecer em [fachada (L136-L179)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/facade.py#L136-L179), e o cálculo que exclui cossenos em [aderência (L13-L17)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/adherence.py#L13-L17). A sequência detalhada e demais evidências estão em [arquitetura](3-arquitetura.md).
+A [chamada (L150-L156)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/facade.py#L150-L156) avalia os requisitos; a [geração posterior do parecer (L171-L179)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/facade.py#L171-L179) recebe o resultado. O [cálculo de aderência (L13-L17)](https://github.com/Makezuko/SI-PI6-2026-T101-G04/blob/bcd666570bfd9991b831b4f987cfff32f6d1aa53/src/matching/adherence.py#L13-L17) exclui cossenos. A sequência detalhada e demais evidências estão em [arquitetura](3-arquitetura.md).
 
 O Projeto Integrador já fornecia a aplicação Flask, a integração Supabase, o gerenciamento de vagas e currículos e o processamento de linguagem. Na disciplina de Arquitetura, a equipe documentou contexto, qualidade e decisões, organizou diagramas e refatorou responsabilidades existentes. A separação modular é gradual, não uma reimplementação completa.
 

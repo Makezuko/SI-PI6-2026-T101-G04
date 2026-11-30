@@ -131,8 +131,10 @@ A documentação técnica e acadêmica do TalentMatch AI está organizada no dir
 - [Qualidade de software](docs/2-qualidade.md)
 - [Arquitetura do sistema](docs/3-arquitetura.md)
 - [Princípios SOLID](docs/4-solid.md)
+- [Clean Code](docs/5-clean-code.md)
 - [Padrões de projeto GoF](docs/6-gof.md)
 - [Padrão transversal — Observabilidade](docs/7-transversal.md)
+- [Conclusão do projeto](docs/8-conclusao.md)
 
 ### Avaliação e funcionamento
 
@@ -154,9 +156,32 @@ A documentação técnica e acadêmica do TalentMatch AI está organizada no dir
 As decisões arquiteturais são registradas no diretório `adrs/`, incluindo o contexto, alternativas consideradas, decisão adotada e suas consequências.
 
 - [ADR-0001 — Estrutura geral](adrs/0001-estrutura-geral.md)
+- [ADR-0002 — Persistência](adrs/0002-persistencia.md)
+- [ADR-0003 — Organização interna](adrs/0003-organizacao-interna.md)
 - [ADR-0004 — Estratégia de implantação](adrs/0004-implantacao.md)
 - [ADR-0005 — Estratégia de matching](adrs/0005-estrategia-matching.md)
+
+### Diagramas
+
+Os diagramas arquiteturais, de sequência e dos padrões GoF estão disponíveis no diretório [`diagrams/`](diagrams/).
+
+- [C4 — Contexto](diagrams/c4-contexto.mmd)
+- [C4 — Contêineres](diagrams/c4-conteineres.mmd)
+- [C4 — Componentes](diagrams/c4-componentes.mmd)
+- [Sequência — Análise de currículo](diagrams/sequencia-analise-curriculo.mmd)
+- [Organização interna](diagrams/organizacao-interna.mmd)
+- [GoF — Facade](diagrams/gof-facade.mmd)
+- [GoF — Factory Method](diagrams/gof-factory-method.mmd)
+- [GoF — Strategy](diagrams/gof-strategy.mmd)
 
 ### Scripts e ferramentas
 
 Consulte o [índice de scripts](scripts/README.md) para instruções de execução, dependências e ferramentas auxiliares do projeto.
+
+### Integrantes do grupo
+
+- Ana Beatriz Maranho
+- Kaue Fariasn
+- Julia Carolina Kimura
+- Juliana Prado Ferreira
+- Matias Amma

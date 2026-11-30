@@ -12,13 +12,15 @@ A análise arquitetural identificou o sistema como uma aplicação monolítica m
 
 A partir dessa análise, foram realizadas melhorias e documentadas decisões relacionadas à evolução da arquitetura, incluindo:
 
-- Separação de responsabilidades por meio de refatorações pontuais.
-- Aplicação de princípios SOLID em componentes identificados.
-- Implementação de padrões de projeto GoF em etapas do processamento de currículos.
-- Criação e manutenção de testes automatizados para verificar comportamentos e contratos.
-- Documentação das decisões arquiteturais por meio de ADRs.
-- Análise e documentação de atributos de qualidade, considerando segurança, manutenibilidade e desempenho.
-- Documentação do padrão transversal de observabilidade, incluindo rastreamento de execuções e eventos técnicos.
+- Separação de responsabilidades por meio de refatorações pontuais;
+- Aplicação de princípios SOLID em componentes identificados;
+- Implementação de padrões de projeto GoF em etapas do processamento de currículos;
+- Criação e manutenção de testes automatizados para verificar comportamentos e contratos;
+- Documentação das decisões arquiteturais por meio de ADRs;
+- Elaboração de diagramas arquiteturais e de sequência;
+- Análise e documentação de atributos de qualidade, considerando segurança, manutenibilidade e desempenho;
+- Implementação e documentação de mecanismos de observabilidade, incluindo rastreamento de execuções e eventos técnicos;
+- Configuração de ferramentas de análise estática e padronização de código;
 - Organização da documentação técnica e dos procedimentos de execução do projeto.
 
 As melhorias realizadas contribuíram para tornar partes do sistema mais organizadas, testáveis e extensíveis, permitindo que novas funcionalidades e alterações sejam incorporadas de maneira mais controlada.
@@ -29,11 +31,17 @@ A aplicação dos princípios SOLID e dos padrões GoF permitiu identificar e tr
 
 A extração da função `format_display_date()` contribuiu para a centralização de uma responsabilidade compartilhada, evitando duplicação de lógica de formatação e possibilitando a validação de seu comportamento por testes automatizados.
 
-A implementação do padrão Strategy no cálculo de aderência documental possibilitou a utilização de diferentes estratégias de pontuação por meio de um contrato comum. Essa abordagem favorece a extensão das regras de cálculo sem exigir alterações diretas na função central.
+A aplicação dos princípios Interface Segregation Principle (ISP) e Dependency Inversion Principle (DIP) contribuiu para a avaliação e melhoria das dependências entre componentes, buscando contratos mais específicos e menor acoplamento às implementações concretas.
+
+O padrão Strategy no cálculo de aderência documental possibilitou a utilização de diferentes estratégias de pontuação por meio de um contrato comum. Essa abordagem favorece a extensão das regras de cálculo sem exigir alterações diretas na função central.
 
 O padrão Factory Method foi aplicado à criação dos adaptadores de avaliação contextual, reduzindo o acoplamento entre o fluxo de processamento e os backends de inferência.
 
 O padrão Facade foi utilizado para centralizar a orquestração do pipeline de análise de currículos, reunindo etapas de extração, anonimização, processamento semântico, avaliação contextual e geração de justificativas.
+
+Além das refatorações, foram elaborados diagramas arquiteturais, incluindo representações C4, diagramas de sequência e diagramas relacionados aos padrões de projeto utilizados, permitindo visualizar a organização do sistema e as interações entre seus componentes.
+
+A configuração de ferramentas de análise estática e a implementação de observabilidade também contribuíram para a padronização, identificação de problemas e rastreabilidade das execuções.
 
 Essas mudanças demonstram como princípios e padrões arquiteturais podem ser aplicados a problemas concretos do sistema, contribuindo para sua evolução incremental.
 
@@ -41,33 +49,54 @@ Essas mudanças demonstram como princípios e padrões arquiteturais podem ser a
 
 Os testes automatizados foram utilizados para verificar comportamentos específicos das refatorações, regras de cálculo, contratos entre estratégias e etapas do processamento contextual.
 
-As suítes documentadas apresentam resultados positivos para os testes específicos de SOLID, aderência e processamento contextual. Durante a execução adicional de testes de integração da aplicação web, entretanto, foram identificadas falhas e erros que ainda precisam ser investigados.
+As suítes documentadas apresentam resultados positivos para testes específicos de SOLID, aderência e processamento contextual. Durante a execução adicional de testes de integração da aplicação web, entretanto, foram identificadas falhas e erros que ainda precisam ser investigados.
 
 Assim, embora existam evidências de validação de componentes específicos, a aprovação integral da suíte de testes e a validação de todos os atributos de qualidade ainda não podem ser consideradas concluídas.
 
-A documentação das decisões arquiteturais também permitiu registrar justificativas, alternativas consideradas, consequências e limitações, contribuindo para a rastreabilidade das mudanças realizadas.
+A configuração de ferramentas de análise estática também contribuiu para identificar inconsistências e padronizar aspectos do código. Entretanto, a utilização dessas ferramentas não substitui a validação funcional, os testes de integração e a avaliação dos requisitos de qualidade.
 
-## 8.5 Limitações e trabalhos futuros
+A documentação das decisões arquiteturais permitiu registrar justificativas, alternativas consideradas, consequências e limitações, contribuindo para a rastreabilidade das mudanças realizadas.
 
-O TalentMatch AI permanece em estágio de MVP, com execução local documentada e dependência de serviços externos para persistência e autenticação. A arquitetura atual atende ao contexto de desenvolvimento e demonstração, mas ainda apresenta oportunidades de evolução.
+## 8.5 Limitações, dificuldades e aprendizados
 
-Entre os trabalhos futuros, destacam-se:
+Durante a evolução do projeto, foram identificadas dificuldades relacionadas à integração entre componentes preexistentes, à manutenção dos contratos utilizados pela aplicação e à validação de funcionalidades que dependem de modelos, configurações e serviços externos.
 
-- Investigar e corrigir falhas identificadas nos testes de integração.
-- Ampliar a separação entre regras de negócio e infraestrutura.
-- Evoluir os contratos de persistência para reduzir o acoplamento à API concreta do Supabase.
-- Fortalecer a validação das políticas de autenticação, autorização e acesso aos dados.
-- Avaliar o desempenho das operações de análise por meio de medições quantitativas.
-- Investigar estratégias de processamento assíncrono para tarefas computacionalmente intensivas.
-- Avaliar containerização e implantação em infraestrutura remota, conforme a necessidade de disponibilização do sistema.
-- Ampliar a cobertura de testes automatizados e a validação de cenários de integração.
+A execução de testes de integração evidenciou que alterações localizadas podem afetar outros componentes do sistema, reforçando a importância da validação contínua e da análise de dependências antes da incorporação de mudanças.
 
-## 8.6 Conclusão
+Também foi observado que a documentação arquitetural precisa acompanhar a implementação para permanecer útil como referência para desenvolvedores. A elaboração e revisão de ADRs, diagramas e documentação técnica exigiram análise do comportamento real do sistema, e não apenas de sua estrutura planejada.
+
+Como aprendizado, o trabalho reforçou a importância de combinar refatorações incrementais, testes automatizados, revisão de código e documentação. A aplicação isolada de um princípio ou padrão não garante, por si só, a qualidade do sistema; seus benefícios dependem de sua adequação ao contexto e da validação das mudanças realizadas.
+
+## 8.6 O que faríamos diferente
+
+Em uma nova execução do projeto, algumas práticas poderiam ser adotadas desde o início para reduzir dificuldades de integração e melhorar a validação das entregas:
+
+- Estabelecer uma estratégia de testes de integração desde o início das atividades, executando a suíte completa antes e após cada mudança relevante;
+- Definir contratos e responsabilidades entre componentes antes de realizar refatorações que afetem interfaces compartilhadas;
+- Integrar as contribuições individuais com maior frequência, reduzindo o acúmulo de alterações e facilitando a identificação de conflitos;
+- Priorizar a implementação e validação das melhorias arquiteturais antes de concentrar esforços na documentação final;
+- Manter os diagramas, ADRs e documentação técnica sincronizados com o código ao longo do desenvolvimento;
+- Automatizar verificações de qualidade e testes no fluxo de contribuição, facilitando a identificação de problemas antes da integração;
+- Planejar melhor o tempo destinado à validação final, incluindo testes funcionais, integração e revisão da documentação.
+
+Essas medidas poderiam tornar o processo de desenvolvimento mais previsível, facilitar a colaboração entre os integrantes e reduzir o risco de pendências de validação ao final do projeto.
+
+## 8.7 Conclusão
 
 O trabalho realizado demonstrou a importância da análise arquitetural e da aplicação gradual de boas práticas de engenharia de software em um sistema existente.
 
-As refatorações, os padrões de projeto, os testes automatizados e a documentação arquitetural contribuíram para melhorar a organização e a capacidade de evolução do TalentMatch AI, mantendo as funcionalidades previamente desenvolvidas.
+As refatorações, os princípios SOLID, os padrões de projeto, os testes automatizados, as ferramentas de qualidade e a documentação arquitetural contribuíram para melhorar a organização e a capacidade de evolução do TalentMatch AI, mantendo as funcionalidades previamente desenvolvidas.
 
 A abordagem incremental adotada permitiu realizar melhorias sem exigir uma reestruturação completa do sistema, evidenciando que decisões arquiteturais fundamentadas, acompanhadas de testes e documentação, são essenciais para a manutenção e evolução contínua de aplicações de software.
 
 Dessa forma, o projeto alcançou avanços na organização arquitetural e na qualidade de seus componentes, mantendo como objetivo futuro a validação mais abrangente dos requisitos de qualidade e a evolução de sua estrutura conforme novas necessidades sejam identificadas.
+
+## 8.8 Referências
+
+- MARTIN, Robert C. *Clean Code: A Handbook of Agile Software Craftsmanship*. Pearson, 2008. Disponível em: https://www.pearson.com/en-us/subject-catalog/p/clean-code-a-handbook-of-agile-software-craftsmanship/P200000009044/9780136083252.
+
+- REFACTORING.GURU. *Design Patterns*. Disponível em: https://refactoring.guru/design-patterns.
+
+- REFACTORING.GURU. *Dive Into Design Patterns*. Disponível em: https://refactoring.guru/design-patterns/book.
+
+- MAKEZUKO. *TalentMatch AI — Pull Requests*. GitHub. Disponível em: https://github.com/Makezuko/SI-PI6-2026-T101-G04/pulls.

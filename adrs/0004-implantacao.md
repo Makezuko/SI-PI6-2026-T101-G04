@@ -1,7 +1,6 @@
-
 # ADR-0004 — Estratégia de Implantação do TalentMatch AI
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Data:** 28/11/2026
 - **Autor:** Juliana Prado Ferreira
 
@@ -19,7 +18,7 @@ A equipe necessita de uma estratégia de implantação que permita reproduzir o 
 
 ## Decisão
 
-Manter a execução local da aplicação como estratégia de implantação do MVP, utilizando ambiente Python isolado, configuração por variáveis de ambiente, modelos preparados localmente e inicialização por script.
+Manter a execução local da aplicação como estratégia de implantação do MVP, utilizando ambiente Python isolado, configuração por variáveis de ambiente, modelos preparados localmente e inicialização controlada por script.
 
 O servidor Flask será executado como um único processo, sem habilitação de debug ou reloader, utilizando a porta 5002 por padrão.
 
@@ -41,7 +40,7 @@ A estratégia não representa uma implantação em produção. A disponibilizaç
 
 A execução local permite que os integrantes desenvolvam, testem e demonstrem o sistema sem depender da disponibilidade de uma infraestrutura de produção.
 
-O script de inicialização contextual centraliza a seleção do avaliador, backend, caminhos e revisões dos modelos a partir do manifesto local, reduzindo divergências na configuração do ambiente.
+O script de inicialização contextual centraliza a seleção do avaliador, backend, caminhos e revisões dos modelos a partir da configuração local, reduzindo divergências na preparação do ambiente.
 
 A verificação da identidade do processo durante a opção de reinicialização também evita encerrar processos que não correspondam ao servidor esperado.
 
@@ -73,13 +72,12 @@ A estratégia atual é adequada ao escopo do MVP e pode ser reavaliada conforme 
 - [Script de inicialização contextual](../scripts/iniciar_contextual.ps1): verifica ambiente Python, manifesto e runtime, configura o avaliador e inicia a aplicação.
 - [Aplicação Flask](../app/run.py): ponto de entrada do servidor web.
 - [Configuração da aplicação](../app/__init__.py): criação e configuração da aplicação Flask.
-- [Manifesto contextual](../models/contextual/manifest.json): arquivo utilizado pelo script para identificar modelos e runtime preparados localmente.
 - [Configuração do Supabase](../app/supabase_client.py): integração com o banco externo.
 - [Configuração de dependências](../requirements.txt) e [dependências contextuais](../requirements.contextual.txt): definem os pacotes necessários para os ambientes de execução.
+- [PR #43 — Documentação arquitetural e observabilidade](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/43): registro das alterações de documentação e arquitetura.
 
 ## Limitações e evolução futura
 
 A estratégia de implantação deverá ser reavaliada caso o sistema passe a exigir acesso remoto, maior disponibilidade, processamento simultâneo de múltiplos currículos ou execução em ambiente de produção.
 
 Como evolução, poderão ser avaliadas containerização, implantação em nuvem, processamento assíncrono e automatização de integração e implantação contínuas (CI/CD), considerando os requisitos computacionais dos modelos, segurança das credenciais, políticas de acesso ao banco e custos operacionais.
-

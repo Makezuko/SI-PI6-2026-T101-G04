@@ -148,11 +148,11 @@ A orquestração da análise utiliza a fachada responsável pelo pipeline contex
 
 ## 7.7 Armazenamento dos logs
 
-O servidor configurado em `app/run.py` registra os eventos técnicos em:
+O servidor configurado em `app/run.py` registra informações de execução em:
 
 `reports/contextual-server.jsonl`
 
-Os registros são armazenados em formato JSON Lines, permitindo a inspeção e análise individual dos eventos.
+O arquivo contém eventos estruturados em JSON emitidos por `talentmatch.analysis`, além de mensagens produzidas por outros loggers. Como o handler HTTP e o logger de diagnóstico de autenticação também escrevem nesse arquivo, nem todas as linhas têm formato JSON. Portanto, a extensão `.jsonl` não garante que o arquivo inteiro possa ser processado como JSON Lines.
 
 O handler HTTP personalizado registra o método da requisição e o código de resposta. O logger de diagnóstico de autenticação também utiliza o arquivo de rastreamento.
 
@@ -178,13 +178,13 @@ A implementação de campos permitidos e o registro de informações técnicas s
 
 ## 7.9 Testes e validação
 
-A implementação é verificada por testes automatizados, incluindo:
+Abaixo estão resultados de uma execução específica, realizada em 2026-11-30 no commit `8dd9a5d` (`docs: finalizar documentação do projeto`). O ambiente foi macOS 26.6.2, Python 3.12.9, usando o ambiente virtual local `.venv-contextual`.
 
-- `tests/test_requirement_windows.py`: quatro testes executados com sucesso, incluindo a validação de que informações técnicas da exceção são registradas sem exposição da mensagem original;
+- Comando `python -m unittest discover -s tests -p test_requirement_windows.py`: 4 testes executados, todos aprovados. A suíte inclui a validação de que informações técnicas da exceção são registradas sem exposição da mensagem original.
 
-- `tests/test_analysis_web.py`: 28 testes executados, com 18 aprovados, 8 falhas e 2 erros. Os testes verificam aspectos relacionados ao rastreamento de eventos, identificação das execuções, persistência, tratamento de falhas e proteção de informações sensíveis.
+- Comando `python -m unittest discover -s tests -p test_analysis_web.py`: 28 testes executados, 18 aprovados, 8 falhas e 2 erros. Os testes verificam aspectos relacionados ao rastreamento de eventos, identificação das execuções, persistência, tratamento de falhas e proteção de informações sensíveis.
 
-Os resultados dos testes de análise web indicam pendências de validação no estado atual do projeto, que não foram corrigidas nesta atividade de documentação.
+Esses resultados descrevem somente essa execução e esse commit. Não representam o estado atual do PR, não substituem a execução da suíte completa e não comprovam que todos os testes do projeto estejam passando.
 
 ## 7.10 Considerações finais
 

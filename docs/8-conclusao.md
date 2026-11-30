@@ -45,6 +45,15 @@ A configuração de ferramentas de análise estática e a implementação de obs
 
 Essas mudanças demonstram como princípios e padrões arquiteturais podem ser aplicados a problemas concretos do sistema, contribuindo para sua evolução incremental.
 
+### Rastreabilidade das contribuições
+
+- **SRP:** refatoração de `format_display_date()` e seus testes no [PR #23](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/23).
+- **SOLID:** OCP/LSP no [PR #33](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/33) e ISP/DIP no [PR #38](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/38); as evidências e os snippets estão em [docs/4-solid.md](4-solid.md).
+- **GoF:** Strategy, Factory Method e Facade no [PR #34](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/34), detalhados em [docs/6-gof.md](6-gof.md).
+- **Diagramas arquiteturais:** C4, sequência e padrões GoF no [PR #41](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/41).
+- **Ruff:** configuração de lint e formatação no [PR #42](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/42).
+- **Documentação transversal e conclusão:** observabilidade e documentação final neste [PR #43](https://github.com/Makezuko/SI-PI6-2026-T101-G04/pull/43).
+
 ## 8.4 Qualidade e validação
 
 Os testes automatizados foram utilizados para verificar comportamentos específicos das refatorações, regras de cálculo, contratos entre estratégias e etapas do processamento contextual.
@@ -93,10 +102,10 @@ Dessa forma, o projeto alcançou avanços na organização arquitetural e na qua
 
 ## 8.8 Referências
 
+- ABREU, Douglas Henrique Siqueira. *Estilos Arquiteturais de Software: guia de consulta*. 2026.
+
 - MARTIN, Robert C. *Clean Code: A Handbook of Agile Software Craftsmanship*. Pearson, 2008. Disponível em: https://www.pearson.com/en-us/subject-catalog/p/clean-code-a-handbook-of-agile-software-craftsmanship/P200000009044/9780136083252.
 
-- REFACTORING.GURU. *Design Patterns*. Disponível em: https://refactoring.guru/design-patterns.
+- REFACTORING.GURU. *Design Patterns*. s.d. Disponível em: https://refactoring.guru/design-patterns.
 
-- REFACTORING.GURU. *Dive Into Design Patterns*. Disponível em: https://refactoring.guru/design-patterns/book.
-
-- MAKEZUKO. *TalentMatch AI — Pull Requests*. GitHub. Disponível em: https://github.com/Makezuko/SI-PI6-2026-T101-G04/pulls.
+- SHVETS, Alexander. *Dive Into Design Patterns*. 2018. Disponível em: https://refactoring.guru/design-patterns/book.

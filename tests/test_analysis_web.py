@@ -388,6 +388,17 @@ class AnalysisWebTests(unittest.TestCase):
         self.assertRegex(listing, r'<div class="rank-num">\s*—\s*</div>')
         self.assertIn('data-score=""', listing)
 
+    def test_dashboard_scores_match_analysis_hash_with_requirement_condition(self):
+        self.prepare()
+        requirements = json.loads(self.db['jobs'][0]['requisitos'])
+        requirements['items'][0]['condition'] = {'kind': 'all', 'terms': ['python']}
+        self.db['jobs'][0]['requisitos'] = json.dumps(requirements)
+        self.upload()
+
+        dashboard = self.client.get('/').data.decode()
+
+        self.assertIn('100.00%', dashboard)
+
     def test_conditions_are_reviewed_saved_and_invalidate_analysis(self):
         self.prepare(); self.upload()
         old_analysis = self.db['analyses'][0]

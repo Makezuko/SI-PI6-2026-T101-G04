@@ -228,7 +228,7 @@ def dashboard_scores(client, jobs):
     config_hash = fingerprint(config)
     jobs_by_id = {str(job['id']): job for job in jobs}
     req_hashes = {
-        str(job['id']): fingerprint([{k: v for k, v in item.items() if k != 'condition'} for item in parse_requirements(job['requirements_data'])['items']])
+        str(job['id']): fingerprint(parse_requirements(job['requirements_data'])['items'])
         for job in jobs
     }
     analyses_by_pair = {}
